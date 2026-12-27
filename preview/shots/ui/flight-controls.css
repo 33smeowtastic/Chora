@@ -1,0 +1,57 @@
+/* Preserve a fixed target for each altitude. The optional actions open left
+   of the thumb on wide screens and above it on narrow ones. */
+#city[data-flight=true] #travel .inscription{display:none}
+#city #airborne{
+  position:relative;gap:8px;flex:1;justify-content:flex-end;
+  --flight-touch:44px;--flight-rise:calc(var(--bf-chrome-bottom) + 52px)
+}
+#city #airborne :is(.flight-pace,.flight-tray){
+  display:flex;justify-content:center;align-items:center;
+  width:var(--flight-touch);height:var(--flight-touch);padding:0;
+  border-radius:50%;border:1px solid var(--hair);background:rgb(20 20 20 / 76%);color:var(--ivory)
+}
+#city #airborne :is(.flight-pace,.flight-tray) svg{
+  width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;
+  stroke-linecap:round;stroke-linejoin:round;transition:transform .22s var(--pace)
+}
+#city #airborne :is(.flight-pace,.flight-tray):is(:hover,:focus-visible,[aria-expanded=true]){
+  border-color:var(--accent);color:var(--accent)
+}
+#city #airborne[data-tools] .flight-tray svg{transform:rotate(180deg)}
+#city #airborne :is(.flight-pace,#compass-pad){
+  position:fixed;inset:auto auto var(--flight-rise) var(--bf-chrome-left);
+  transition:opacity .14s ease,visibility 0s .14s
+}
+#city #airborne :is(#compass-pad,#altitude,.homeward){
+  --w:var(--flight-touch);grid-template-rows:repeat(2,var(--w))
+}
+#city #airborne #altitude{margin-left:auto}
+#city #airborne :is(#compass-pad,#altitude,.homeward) button{height:var(--flight-touch)}
+#city #airborne #compass-pad button[data-pressed],
+#city #airborne #altitude button[data-held]{color:var(--bf-accent-ink);background:var(--accent)}
+#city #airborne .homeward{
+  position:absolute;bottom:0;right:104px;width:max-content;
+  transition:opacity .18s var(--pace),translate .22s var(--pace),visibility 0s .22s
+}
+#city #airborne:not([data-tools]) .homeward{translate:0 10px}
+#city #airborne:not([data-tools]) .homeward,
+#city #airborne:not([data-directions]) #compass-pad,
+#city #airborne:is([data-directions],[data-dragging]) .flight-pace{
+  opacity:0;visibility:hidden;pointer-events:none
+}
+#city #airborne[data-directions] #compass-pad,
+#city #airborne:not([data-directions],[data-dragging]) .flight-pace,
+#city #airborne[data-tools] .homeward{transition-delay:0s}
+@media(max-width:409px){
+  #city #travel #airborne .homeward{
+    bottom:98px;right:0;grid-template-rows:var(--flight-touch);grid-template-columns:repeat(2,max-content)
+  }
+}
+@media (orientation:landscape) and (max-width:635px){
+  #city #travel #airborne .homeward{right:96px;min-width:0;width:54px}
+  #city #travel #airborne .homeward button{padding-inline:1px;white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){
+  #city #airborne :is(.flight-pace,.flight-tray,.homeward,#compass-pad),
+  #city #airborne :is(.flight-pace,.flight-tray) svg{transition:none}
+}

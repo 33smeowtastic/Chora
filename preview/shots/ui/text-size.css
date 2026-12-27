@@ -1,0 +1,128 @@
+/* Scale text, never the scene, brand mark, legal footer or input coordinates.
+   The original letter sizes remain in place until the slider is moved. */
+:root{--ui-scale:1}
+#exposure .scale-field{
+  display:grid;grid-template-columns:minmax(0,1fr) 4.2ch;align-items:center;gap:12px;
+  width:min(57%,162px);min-width:0;font:400 13px/1.2 var(--figures)
+}
+#exposure .scale-field output{color:var(--ivory);font:inherit;font-variant-numeric:tabular-nums;text-align:right}
+#exposure .scale-field input[type=range]{
+  --fill:0%;--active:var(--accent);
+  width:100%;min-width:0;height:34px;appearance:none;background:transparent;
+  padding:0;margin:0;cursor:pointer;touch-action:pan-y;accent-color:var(--active)
+}
+#exposure .scale-field input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:4px}
+#exposure .scale-field input[type=range]::-webkit-slider-runnable-track{
+  height:4px;background:linear-gradient(to right,var(--active) var(--fill),#666 var(--fill));border-radius:4px
+}
+#exposure .scale-field input[type=range]::-webkit-slider-thumb{
+  appearance:none;display:block;width:16px;height:16px;margin-top:-6px;background:var(--active);
+  border-radius:50%;border:1px solid #191919
+}
+#exposure .scale-field input[type=range]::-moz-range-track{height:4px;background:#666;border-radius:4px}
+#exposure .scale-field input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--active)}
+#exposure .scale-field input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--active);border-radius:50%;border:1px solid #191919}
+@media(forced-colors:active){
+  #exposure .scale-field input[type=range]{appearance:auto;accent-color:auto}
+  #exposure .scale-field input[type=range]::-webkit-slider-thumb{appearance:auto}
+}
+#exposure :is(#type-setting,.sound-level){padding-block:0}
+@media(max-width:559px),(min-height:521px){
+  #exposure .setting-column + .setting-column > .sound-level:first-child{border-top:1px solid var(--hair)}
+}
+#exposure .cap {z-index:3}
+#exposure .cap h2{flex:none}
+#exposure .cap #simple{justify-content:center}
+#exposure .preference>div:first-child,#exposure .setting>.duo{min-width:0}
+#exposure #theme-setting .theme-copy{min-width:0}
+#exposure #theme-setting .theme-copy>*{overflow-wrap:anywhere}
+@media(pointer:coarse),(max-width:880px){
+  #exposure .scale-field input[type=range]{height:44px}
+  #exposure .scale-field input[type=range]:focus-visible{outline-offset:-2px}
+  #exposure :is(#type-setting,.sound-level){min-height:45px}
+}
+:root[data-large-text] #exposure :is(.preference,button.setting,#theme-setting){font-size:calc(14px * var(--ui-scale));line-height:1.3}
+:root[data-large-text] #exposure :is(.segment button,.scale-field,#simple){font-size:calc(13px * var(--ui-scale))}
+:root[data-large-text] #exposure :is(#pixels,#theme-value){font-size:calc(11px * var(--ui-scale))}
+:root[data-large-text] #exposure .cap #simple{letter-spacing:0}
+:root[data-large-text] #exposure .segment button{padding-inline:6px}
+:root[data-large-text] #exposure .scale-field{gap:8px}
+:root[data-large-text] :is(#instructions,#atlas,#exposure) .cap h2{
+  font-size:calc(clamp(20px,2vw,26px) * var(--ui-scale));letter-spacing:.01em
+}
+:root[data-large-text] #instructions :is(dt,dd,.guide-tabs button,#passage){font-size:calc(14px * var(--ui-scale))}
+:root[data-large-text] #instructions .guide-pages :is(dt,dd){overflow-wrap:anywhere;text-wrap:pretty}
+:root[data-large-text] #instructions .guide-tabs button{line-height:1.22;min-height:44px}
+:root[data-large-text] #instructions .here{line-height:1.4}
+:root[data-large-text] #city :is(#notice,#power,.case-list button,#take,#trip,.trip-short,.case-purpose){font-size:calc(13px * var(--ui-scale))}
+:root[data-large-text] #city #travel #crossing #street-actions #visit{font-size:calc(13px * var(--ui-scale));white-space:normal}
+:root[data-large-text] #city #travel :is(#takes button,#airborne button,#altitude button,#ride){font-size:calc(13px * var(--ui-scale))}
+:root[data-large-text] #city #travel #takes :is(.capline,kbd){font-size:calc(12px * var(--ui-scale))}
+:root[data-large-text] #city #travel #takes button{height:auto;padding-block:6px;line-height:1.3}
+:root[data-large-text] #city #travel kbd{font-size:calc(12px * var(--ui-scale))}
+:root[data-large-text] #city #travel .walk-center{font-size:calc(12px * var(--ui-scale))}
+:root[data-large-text] #city #locator #locate-name{font-size:calc(13px * var(--ui-scale));letter-spacing:0}
+:root[data-large-text] #city #workshop-visitor :is(.case-tools button,.room-return){font-size:calc(14px * var(--ui-scale))}
+:root[data-large-text] #city #workshop-visitor .case-list button{font-size:calc(13px * var(--ui-scale))}
+:root[data-large-text] #city #workshop-visitor #case-directions .case-purpose{font-size:calc(12px * var(--ui-scale))}
+:root[data-large-text] #atlas :is(#destinations h3,#key-line,#pin-note){font-size:calc(12px * var(--ui-scale));letter-spacing:0}
+:root[data-large-text] #atlas #destinations button{font-size:calc(13px * var(--ui-scale));line-height:1.3;overflow-wrap:anywhere}
+:root[data-large-text] #atlas #where :is(.journeys button,#pin-name){font-size:calc(14px * var(--ui-scale));line-height:1.35}
+:root[data-large-text] #atlas #where .journeys button{padding:4px 10px;white-space:normal}
+:root[data-large-text] #atlas #where #pin-name [lang]{font-size:inherit}
+@media(max-width:880px),(pointer:coarse){
+  :root[data-large-text] #city #locator #locate-name{font-size:calc(12px * var(--ui-scale))}
+  :root[data-large-text] #city #workshop-visitor .case-tools button{font-size:calc(13px * var(--ui-scale))}
+  :root[data-large-text] #city #travel #airborne :is(#altitude button,.homeward button){font-size:calc(12px * var(--ui-scale));padding-inline:2px}
+  :root[data-large-text] #instructions :is(dt,dd,.guide-tabs button){font-size:calc(13px * var(--ui-scale));line-height:1.44}
+  :root[data-large-text] #instructions .here dd{line-height:1.3}
+  :root[data-large-text] #atlas :is(#key-line,#key-line span[lang]){font-size:calc(11px * var(--ui-scale))}
+}
+@media(max-width:540px){
+  :root[data-large-text] #exposure .preference{gap:4px}
+  :root[data-large-text] #exposure .segment button{font-size:calc(12px * var(--ui-scale));padding-inline:3px;min-width:60px}
+  :root[data-large-text] #city #travel #crossing #street-actions #visit{line-height:1.23;padding-inline:6px;overflow-wrap:anywhere}
+  :root[data-large-text] #city #workshop-visitor .room-return{width:44px;padding:0}
+  :root[data-large-text] #city #workshop-visitor .room-return span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  :root[data-large-text] #city #workshop-visitor .showroom .case-tools button{height:auto;max-width:100%;white-space:normal}
+  :root[data-large-text] #instructions .guide-tabs button{line-height:1.22;font-size:calc(12px * var(--ui-scale));min-height:50px}
+  :root[data-large-text] #instructions dl div{grid-template-columns:1fr;gap:2px}
+  :root[data-large-text] #instructions .here dt{display:none}
+  :root[data-large-text] #instructions .guide-tabs button{overflow-wrap:anywhere}
+  :root[data-large-text] #atlas #destinations{grid-template-columns:minmax(0,1fr)}
+  :root[data-large-text] #atlas #where .journeys button{padding-inline:5px}
+}
+@media(max-width:400px),(max-height:520px) and (max-width:720px){
+  :root[data-large-text] #exposure .cap #simple{font-size:calc(12px * var(--ui-scale))}
+  :root[data-large-text] #exposure #theme-setting{
+    grid-template-columns:minmax(0,1fr) var(--key);grid-template-areas:"copy copy" "swatches reset";padding-block:2px
+  }
+  :root[data-large-text] #exposure #theme-setting .theme-copy{display:flex;align-items:center;gap:8px}
+  :root[data-large-text] #exposure #theme-setting .theme-copy #theme-value{margin:0}
+}
+@media(max-width:360px){
+  :root[data-large-text] #exposure .cap{gap:0}
+  :root[data-large-text] #exposure .cap #simple{font-size:calc(11px * var(--ui-scale));margin-right:0}
+  :root[data-large-text] #exposure .cap h2{font-size:calc(18px * var(--ui-scale))}
+  :root[data-large-text] #exposure :is(#type-setting,.sound-level) .scale-field{width:59%}
+  :root[data-large-text] #city #travel .switcher .pop{max-width:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right))}
+}
+@media(max-height:440px){
+  :root[data-large-text] #instructions .here dt{display:none}
+  :root[data-large-text] #instructions .here{grid-template-columns:minmax(0,1fr);padding-block:4px}
+  :root[data-large-text] #instructions .guide-tabs button{min-height:44px}
+}
+
+:root[data-large-text] #city #travel #airborne #altitude{--w:52px;grid-template-rows:repeat(2,var(--flight-touch))}
+@media(min-width:410px){
+  :root[data-large-text] #city #travel #airborne .homeward{right:112px}
+}
+@media(min-width:881px) and (pointer:fine){
+  :root[data-large-text] #city #travel #crossing #street-actions #visit{max-width:min(42vw,316px)}
+}
+@media(max-width:350px){
+  #city{--dock-gap:1px}
+  :root[data-large-text][lang=en] #city:is([data-arrows],[data-thumbing]) #travel #crossing #street-actions #visit{
+    padding-inline:2px;font-size:calc(12px * var(--ui-scale))
+  }
+}

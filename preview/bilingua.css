@@ -1,0 +1,181 @@
+/* Reuse the installed Chinese serif ranges just for the place names.
+ * The opening and closing lettering keep their own font definitions. */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* A stop name and its translation share one live region and hit area. */
+:root{
+  --nameplate:"Chora Noto Serif SC",var(--caption);
+  --letters:Manrope,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --figures:"DM Mono","Cascadia Mono",Consolas,monospace;
+  --ivory:#f0f0f0;
+  --annotation:rgb(240 240 240 / 82%);
+  --hair:rgb(240 240 240 / 22%);
+  --sheet:#141414;
+  --pace:cubic-bezier(.16,1,.3,1);
+  --micro:12px
+}
+.chrome,#restore,#notice,#load,#instructions,#atlas,#exposure{
+  font-family:var(--letters);font-synthesis:none;color:var(--ivory)
+}
+.duo{display:block;min-width:0}
+.duo>[lang=en]{
+  display:block;color:var(--annotation);font:400 var(--micro)/1.3 var(--letters);
+  letter-spacing:.025em;text-wrap:balance
+}
+.primary .duo>[lang=en],button[aria-pressed=true]>.duo>[lang=en],
+:is(#visit,#fork,#transfer,#stops button[aria-current=true],.capline,.market-light) .duo>[lang=en]{color:inherit}
+:is(.chrome,#instructions,#atlas,#exposure,#load) :is(button,a){transition-timing-function:var(--pace)}
+:is(.chrome,#instructions,#atlas,#exposure,#load) :is(kbd,output){font:400 12px/1.3 var(--figures);font-variant-numeric:tabular-nums}
+#place{font:400 clamp(32px,2.4vw,42px)/1.35 var(--nameplate);color:var(--ivory);letter-spacing:.04em;text-wrap:balance}
+#place .duo>[lang=en]{color:var(--gold);letter-spacing:.07em;line-height:1.5}
+.inscription{min-width:0;text-shadow:0 1px 4px #09090990}
+#city #notice{width:max-content;max-width:min(480px,56vw);line-height:1.6;overflow-wrap:anywhere}
+#issue .duo,#issue .duo>[lang=en]{text-wrap:balance;word-break:normal}
+#city #notice .duo>[lang=en],#issue .duo>[lang=en]{margin-top:2px;line-height:1.5}
+#city #conceal::before{content:"";position:absolute;width:20px;height:1px;background:currentColor;transform:rotate(-45deg)}
+#city #brand{color:var(--ivory)}
+#city #brand .bf-brand{--bf-brand-unit:1px;gap:calc(8 * var(--bf-brand-unit))}
+#city #brand .bf-brand__icon{width:calc(28 * var(--bf-brand-unit));height:calc(31 * var(--bf-brand-unit))}
+#city #brand .bf-brand__wordmark{width:calc(124 * var(--bf-brand-unit))}
+#city footer{font:400 10px/1.5 var(--letters);letter-spacing:0;color:#f2f1eb;gap:8px}
+#city footer>a,#city footer>span{white-space:nowrap;text-align:left}
+#city footer i{opacity:.58}
+#city footer [data-tip]::after{
+  width:max-content;max-width:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right));
+  white-space:normal;background:#141414;font:400 var(--micro)/1.5 var(--letters);
+  pointer-events:none;z-index:8
+}
+:is(#instructions,#atlas,#exposure){
+  --edge:24px;
+  padding:0 var(--edge) 20px;max-width:calc(100vw - 32px);
+  max-height:calc(100dvh - var(--bf-chrome-top) - var(--bf-chrome-bottom));
+  border-radius:4px;background:var(--sheet);border:1px solid var(--hair);
+  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#989898 #141414;
+  scroll-padding-top:88px
+}
+:is(#atlas,#exposure)[open]{animation:lift-sheet .22s var(--pace)}
+@keyframes lift-sheet{from{opacity:.3;transform:translateY(6px)}}
+:is(#instructions,#atlas,#exposure) .cap{
+  position:sticky;top:0;z-index:2;background:var(--sheet);padding:12px 0;
+  border-bottom:1px solid var(--hair);margin-bottom:16px
+}
+:is(#instructions,#atlas,#exposure) .cap h2{font:400 26px/1.45 var(--nameplate);letter-spacing:.04em}
+:is(#instructions,#atlas,#exposure) .cap h2 [lang=en]{color:var(--gold);letter-spacing:.08em}
+:is(#instructions,#atlas,#exposure) .cap button{width:44px;height:44px;margin-right:-12px;right:0}
+:is(#instructions,#atlas,#exposure) .cap button:hover{color:var(--gold)}
+:is(#instructions,#atlas,#exposure,#load) .market-light{line-height:1.4}
+#instructions #passage,#exposure #simple{justify-content:flex-start;padding:0;height:44px;line-height:1.4;margin:8px 0 0}
+#load #reload{height:34px;width:34px;padding:0}
+#load #light{text-align:center}
+#load noscript{max-width:min(80vw,460px);font:400 13px/1.65 var(--letters)}
+#load noscript span{display:block}
+@media(min-width:1600px){
+  #city #brand .bf-brand{--bf-brand-unit:1.15px}
+}
+@media(max-width:880px),(pointer:coarse){
+  #load #reload{width:44px;height:44px}
+}
+@media(max-width:710px){
+  :root{--micro:11px}
+  #place{font-size:26px}
+  #place .duo>[lang=en]{letter-spacing:.035em}
+  #city footer>a>span,#city footer>span>span{display:none}
+  #city footer b{display:inline}
+  #city footer>a,#city footer>span{min-width:36px;text-align:center;justify-content:center}
+  #city footer [data-tip]:is(:hover,:focus-visible)::after{left:0;transform:none}
+  #city footer>span[data-tip]::after{max-width:calc(100vw - 112px)}
+  #city footer>a:nth-of-type(2)::after{max-width:calc(100vw - 168px)}
+  #city footer>a:last-child:is(:hover,:focus-visible)::after{left:auto;right:0}
+  :is(#instructions,#atlas,#exposure){--edge:16px;padding-bottom:16px;scroll-padding-top:68px}
+  :is(#instructions,#atlas,#exposure) .cap{padding:8px 0;margin-bottom:12px}
+  :is(#instructions,#atlas,#exposure) .cap h2{font-size:20px}
+}
+@media(max-width:540px){
+  #city[data-phase=street] #notice{left:var(--bf-chrome-left);transform:none;max-width:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right) - 112px);padding:8px 12px}
+  #city:not([data-phase=street]) #notice{max-width:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right))}
+}
+@media(max-width:420px){#city #brand .bf-brand{--bf-brand-unit:.9px}}
+@media(max-width:360px){#city #brand .bf-brand{--bf-brand-unit:.8px}}
+@media(max-width:304px){
+  #city #brand .bf-brand__words{display:none}
+  #city #brand .bf-brand__icon{width:28px;height:31px}
+}
+@media(max-height:520px){
+  #place{font-size:22px}
+  :is(#instructions,#atlas,#exposure) .cap{padding-block:4px;margin-bottom:8px}
+  :is(#instructions,#atlas,#exposure) .cap h2{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){
+  :is(#atlas,#exposure)[open]{animation:none}
+}
+
+#city[data-inn] :is(.chrome,#notice){visibility:hidden;opacity:0}
+#city[data-instrument] #view{gap:8px;width:auto;padding:0 12px}
+#city[data-instrument] #view svg{transform:rotate(180deg)}
+#city[data-instrument] #view .duo{font:400 13px/1.25 var(--letters)}
+#city[data-instrument] #view .duo [lang=en]{font-size:var(--micro)}
+@media(max-width:710px){
+  #city[data-instrument] #transport :is(#auto,#map){display:none}
+  #city[data-instrument] #transport #view{padding:0 8px}
+  #city[data-instrument] #transport #view svg{width:16px}
+  #city[data-instrument][data-phase=street] #travel #crossing{width:calc(100% - 52px)}
+  #city[data-instrument] #travel #crossing #visit{max-width:none;flex:0 0 auto;min-height:44px}
+  #city[data-instrument] #travel #crossing #visit kbd{display:none}
+  #city[data-instrument] #travel #crossing #tenant .duo{white-space:nowrap}
+  #city[data-instrument] #travel #crossing #tenant{white-space:nowrap}
+}
+/* In portrait there is one location readout below the map. Reserve
+ * the area beside the up/down strip for camera, route and threshold. */
+@media(max-width:710px) and (min-height:521px){
+  #city[data-phase=street]:not([data-flight=true]) #travel .inscription{visibility:hidden}
+  #city[data-phase=street]:not([data-flight=true]) #travel #crossing{
+    bottom:52px;max-width:calc(100% - 52px);left:0;right:auto;
+    row-gap:4px;align-items:flex-end
+  }
+  #city[data-phase=street] #locator.at-inn{gap:4px;width:74px;top:calc(var(--bf-chrome-top) + 47px)}
+  #locator.at-inn #thumbnail{width:70px}
+}
+@media(max-width:430px){
+  #travel #crossing:has(#fork:not([hidden])) #visit kbd{display:none}
+  #travel #crossing:has(#fork:not([hidden])):has(#scale:not([hidden])) #visit{max-width:none;flex:auto}
+}
+@media(max-height:737px) and (max-width:710px){
+  #city[data-phase=street] #locator.at-inn #locate-name{display:none}
+}
+/* Let the cat step past each threshold without walking behind the
+ * controls. The two switches and the action share the nameplate line. */
+@media(min-width:900px) and (min-height:521px){
+  #city[data-phase=street]:not([data-flight=true]) #travel{justify-content:flex-start;column-gap:clamp(12px,1.54vw,36px)}
+  #city[data-phase=street]:not([data-flight=true]) .inscription{order:-1;flex:0 0 auto}
+  #city[data-phase=street]:not([data-flight=true]) #crossing{position:relative;inset:auto;max-width:none;padding:0;align-items:flex-end}
+  #city[data-phase=street]:not([data-flight=true]) #transport{margin-left:auto}
+  #crossing .pop{max-height:calc(100dvh - var(--bf-chrome-top) - var(--bf-chrome-bottom) - 186px)}
+}
+@media(min-width:900px) and (max-width:1220px) and (min-height:521px){
+  #travel #crossing :is(#mode,#choices,#fork,#visit,#scale){padding-inline:8px;gap:4px}
+  #crossing #mode [data-icon=chevron], #crossing #choices [data-icon=chevron]{display:none}
+}
+@media(min-width:900px) and (max-width:1064px) and (min-height:521px){
+  #city[data-phase=street]:not([data-flight=true]) #crossing :is(#mode,#choices){width:36px}
+  #city[data-phase=street]:not([data-flight=true]) #crossing :is(#take,#choices>.duo){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #city[data-phase=street]:not([data-flight=true]) #place{font-size:27px}
+  #city[data-phase=street]:not([data-flight=true]) .inscription{max-width:21vw}
+}

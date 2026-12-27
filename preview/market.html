@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>发条市集 · Stall &amp; Sprocket — χώρα 培养皿</title>
+<meta name="description" content="从发条市集前往 24 Tiles、下一场和临在之锚，走进骨汤工坊探索五个 DSH 插件。">
+<link rel="canonical" href="https://chora.brothforge.com/market">
+<meta property="og:title" content="发条市集 · Stall &amp; Sprocket">
+<meta property="og:description" content="从发条市集前往 24 Tiles、下一场和临在之锚，走进骨汤工坊探索五个 DSH 插件。">
+<meta property="og:url" content="https://chora.brothforge.com/market">
+<meta property="og:site_name" content="Brothforge · 骨汤造物所">
+<meta property="og:type" content="website">
+<meta property="og:image:alt" content="发条市集里的玄灵、知白与小问答机">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"发条市集 · Stall & Sprocket","description":"从发条市集前往 24 Tiles、下一场和临在之锚，走进骨汤工坊探索五个 DSH 插件。","url":"https://chora.brothforge.com/market","publisher":{"@type":"Organization","name":"骨汤造物所","url":"https://www.brothforge.com/"}}</script>
+<link rel="stylesheet" href="./brand/brand-lockup.css">
+<link rel="stylesheet" href="./frame.css">
+<link rel="stylesheet" href="./calligraphy.css">
+<style>
+#leaf .overline span:last-child{font-family:"Noto Serif SC",var(--caption)}
+html,body{height:auto;min-height:100%;overflow:auto;background:#111}
+#leaf{min-height:100dvh;position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(388px,34%);padding:0}
+/* The walking pair and the courier occupy opposite sides of the frame.
+   Preserve the two sides as the viewport narrows. */
+.scene{display:block;position:relative;overflow:hidden;background:#201d19 76% 58% / cover no-repeat;align-self:center;width:100%;aspect-ratio:1.43;max-height:100dvh}
+.scene img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:76% 58%}
+.scene:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#111,transparent 17%,transparent 81%,#111)}
+#brand{display:inline-flex;align-items:center;position:absolute;left:var(--bf-chrome-left);top:var(--bf-chrome-top)}
+article{padding:clamp(52px,7.9vh,124px) var(--bf-chrome-right) 78px var(--bf-chrome-left);align-self:center}
+h1{margin:7px 0 27px}
+p{font-size:13px;color:#c9c7bd;line-height:1.75}
+ol{margin:0;padding:0;list-style:none;border-top:1px solid #f2f1eb3d}
+li{border-bottom:1px solid #f2f1eb29}
+li a{display:block;position:relative;padding:22px 29px 21px 0;transition:transform .14s,color .14s}
+li a:hover,li a:focus-visible{color:var(--gold)}
+li a:active,.return:active{transform:translateY(1px) scale(.985)}
+li svg{width:20px;height:20px;position:absolute;right:0;top:27px}
+strong{font:400 21px/1.25 Manrope,"Microsoft YaHei",sans-serif}
+small{margin-left:15px;font:400 13px/1.5 var(--caption);color:var(--gold);letter-spacing:.08em}
+li p{margin-top:8px}
+.return{margin-top:23px;display:inline-flex;align-items:center;min-height:34px;font-size:13px;color:var(--gold);transition:transform .14s}
+.return:hover{color:white}
+.return svg{width:16px;height:16px;margin-right:8px}
+.symbols{height:0;width:0;position:absolute}
+footer{position:fixed;bottom:var(--bf-chrome-bottom);width:max-content}
+@media (max-width:1050px),(max-aspect-ratio:11/10){
+  /* The small directory scrolls inside the dark page, above the legal links. */
+  html,body{height:100%;overflow:hidden}
+  #leaf{min-height:0;height:calc(100dvh - var(--bf-chrome-bottom) - 56px);overflow:auto;scroll-padding-block:10px}
+  #leaf a{scroll-margin-block:5px}
+  body #leaf article{padding-bottom:24px}
+}
+@media(max-width:780px),(max-aspect-ratio:11/10){
+  #leaf{display:block}
+  .scene{--sill:calc(31px + env(safe-area-inset-top,0px));height:calc(clamp(36vw,30vh,70vw) + var(--sill));aspect-ratio:auto;background:#111}
+  .scene img{top:var(--sill);height:calc(100% - var(--sill))}
+  .scene:after{background:linear-gradient(180deg,#111 var(--sill),#0a090882 29%,transparent 49%,transparent 72%,#111)}
+  article{padding-top:20px;padding-bottom:98px}
+  h1{margin:4px 0 22px}
+  .return{min-height:44px;margin-top:14px}
+  li a{padding:18px 27px 17px 0}
+  li svg{top:22px}
+}
+@media(min-width:640px) and (max-width:1050px) and (min-aspect-ratio:6/5){
+  #leaf{display:grid;grid-template-columns:minmax(0,1fr) minmax(332px,43%)}
+  #leaf .scene{
+    --sill:0px;position:sticky;align-self:start;top:max(68px,calc(50dvh - 38px - 14vw));
+    height:auto;aspect-ratio:16/9;max-height:calc(100dvh - var(--bf-chrome-bottom) - 124px)
+  }
+  #leaf .scene:after{background:linear-gradient(180deg,#111,transparent 15%,transparent 80%,#111)}
+  #brand{position:fixed}
+  #leaf article{padding-top:var(--bf-chrome-top)}
+  #leaf .return{min-height:44px}
+}
+@media(max-width:639px) and (orientation:landscape){
+  .scene{max-height:calc(100dvh - var(--bf-chrome-bottom) - 134px)}
+}
+@media(max-width:360px){#brand .bf-brand{--bf-brand-unit:.8px}}
+</style>
+<link rel="stylesheet" href="./market-window.css">
+<link rel="stylesheet" href="./language.css">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true"><symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5 M6 5h13v13" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+<main id="leaf">
+  <!-- The links and a small printed view work before JS or the 3-D city loads. -->
+
+  <a id="brand" data-brand-lockup href="https://www.brothforge.com/" target="_blank" rel="noreferrer">骨汤造物所</a>
+  <article>
+    <div class="overline"><span>χώρα</span><i></i><span>培养皿</span></div>
+    <div class="market-heading"><h1><span class="duo"><span lang="zh-CN">发条市集</span><span lang="en">Stall &amp; Sprocket</span></span></h1></div>
+    <ol aria-label="市集目录 · Market directory">
+      <li><a id="tiles" href="https://24tiles.apps.brothforge.com/" rel="noreferrer"><strong><span class="duo"><span lang="zh-CN">日夜有格</span><span lang="en">24 Tiles</span></span></strong><svg aria-hidden="true"><use href="#out"/></svg><p><span class="duo"><span lang="zh-CN">排日程，贴心情，记下三餐和梦。</span><span lang="en">Log plans, moods, meals and dreams by date.</span></span></p></a></li>
+      <li><a id="next" href="https://nextround.apps.brothforge.com/" rel="noreferrer"><strong><span class="duo"><span lang="zh-CN">下一场</span><span lang="en">NextRound</span></span></strong><svg aria-hidden="true"><use href="#out"/></svg><p><span class="duo"><span lang="zh-CN">按岗位抽题试答，回听面试录音。</span><span lang="en">Practice for a role and replay timed answers.</span></span></p></a></li>
+      <li><a id="anchor" href="https://entityanchor.apps.brothforge.com/" rel="noreferrer"><strong><span class="duo"><span lang="zh-CN">临在之锚</span><span lang="en">EntityAnchor</span></span></strong><svg aria-hidden="true"><use href="#out"/></svg><p><span class="duo"><span lang="zh-CN">喊一声「黑猫黑猫」，听它回应。</span><span lang="en">Call the cat in Chinese and hear it reply.</span></span></p></a></li>
+      <li><a id="workshop" href="#workshop-links"><strong><span class="duo"><span lang="zh-CN">骨汤工坊</span><span lang="en">Brothforge Workshop</span></span></strong><svg aria-hidden="true"><use href="#out"/></svg><p><span class="duo"><span lang="zh-CN">给 DSH 挑选转盘、桌宠等开源插件。</span><span lang="en">Explore five open-source plugins for DSH.</span></span></p></a></li>
+    </ol>
+    <noscript><nav id="workshop-links" aria-label="骨汤工坊 · GitHub">
+      <a href="https://github.com/33smeowtastic/dsh-brothforge-intro" rel="noreferrer">开场动画</a>
+      <a href="https://github.com/33smeowtastic/dsh-brothforge-dial" rel="noreferrer">机械转盘</a>
+      <a href="https://github.com/33smeowtastic/dsh-brothforge-particles" rel="noreferrer">字符背景</a>
+      <a href="https://github.com/33smeowtastic/dsh-brothforge-meow-o" rel="noreferrer">黑猫桌宠（DSH）</a>
+      <a href="https://github.com/33smeowtastic/dsh-brothforge-workshop-shell" rel="noreferrer">共享设置壳</a>
+      <p>代码已开源，黑猫模型禁止商用。</p>
+    </nav></noscript>
+    <a class="return" href="./?resume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span class="duo"><span lang="zh-CN">返回培养皿漫游</span><span lang="en">Return to Chora</span></span></a>
+  </article>
+</main>
+<dialog id="shop" inert aria-labelledby="shop-name">
+  <div class="cap"><div id="address"></div><button id="dismiss" data-icon="close" aria-keyshortcuts="Escape" aria-label="关闭 (Esc) · Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button></div>
+  <h2 id="shop-name"></h2>
+  <p id="intro"></p>
+  <div class="shop-actions">
+    <a class="primary" id="enter" href="./?resume" rel="noreferrer"><span id="open-shop">前往</span><span data-icon="arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+  </div>
+  <p id="shop-note" hidden></p>
+</dialog>
+<footer>
+        <a href="https://www.brothforge.com/faq/copyright" target="_blank" rel="noopener noreferrer" data-tip="版权声明 · Copyright" aria-label="© 2026 Brothforge · 版权声明 · Copyright"><span>© 2026 Brothforge</span><b>©</b></a><i aria-hidden="true">|</i>
+        <span tabindex="0" data-tip="含 AI 生成/辅助内容 · AI-generated or assisted content" aria-label="含 AI 生成/辅助内容 · AI-generated or assisted content"><span><span lang="zh-CN">含 AI 生成/辅助内容</span><span lang="en">AI-assisted content</span></span><b>AI</b></span><i aria-hidden="true">|</i>
+        <a href="https://www.brothforge.com/faq/service-privacy" target="_blank" rel="noopener noreferrer" data-tip="服务与隐私 · Terms and privacy" aria-label="服务与隐私 · Terms and privacy"><span><span lang="zh-CN">服务与隐私</span><span lang="en">Terms and privacy</span></span><b><span lang="zh-CN">规则</span><span lang="en">Terms</span></b></a><i aria-hidden="true">|</i>
+        <a href="https://www.brothforge.com/faq/policy.html#policy-q01" target="_blank" rel="noopener noreferrer" data-tip="联系店长 · Contact" aria-label="联系店长 · Contact"><span><span lang="zh-CN">联系店长</span><span lang="en">Contact</span></span><b><span lang="zh-CN">联系</span><span lang="en">Contact</span></b></a>
+      </footer>
+<script>
+for(const a of document.querySelectorAll('li a'))a.addEventListener('click',e=>{
+  if(e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||e.button>0)return
+  try{history.replaceState({shop:a.id},'','#'+a.id)}catch{}
+})
+</script>
+<script type="module" src="./language.mjs"></script>
+<script type="module">
+import {applyBrand} from './brand/brand-lockup.mjs'
+applyBrand()
+</script>
+<script type="module">
+import {attachDirectory} from './stalls-panel.mjs'
+import {plugins} from './shots/workshop/catalog.mjs'
+attachDirectory(plugins)
+</script>
+</body>
+</html>

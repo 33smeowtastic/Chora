@@ -1,0 +1,117 @@
+/* The selector sits above the location; its menu opens away from the lens. */
+#transport .stepper{flex-direction:column;height:auto}
+#transport .stepper button{flex:none;height:32px;min-width:36px;border:0}
+#transport .stepper button+button{border-top:1px solid var(--hair)}
+#transport .stepper svg{stroke-width:1.6}
+:is(#mode,#choices) [data-icon=chevron]{margin-left:-4px;opacity:.76}
+:is(#mode,#choices)[aria-expanded=true] [data-icon=chevron]{transform:rotate(180deg)}
+#city:not([data-phase=street]) #crossing{display:none}
+#city[data-flight=true] :is(#railway,#transport,#visit,#fork){display:none}
+#city:is([data-flight=true],[data-mode=free])[data-calm=true] .chrome::after{
+  content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;
+  background:var(--ivory);border-radius:50%;box-shadow:0 0 3px 1px #141414
+}
+.switcher{position:relative}
+#crossing .pop{
+  position:absolute;left:0;bottom:calc(100% + 8px);z-index:6;
+  width:min(304px,calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right)));
+  border-radius:4px;padding:4px 0;background:#141414fa;border:1px solid var(--hair);
+  max-height:calc(100dvh - var(--bf-chrome-top) - var(--bf-chrome-bottom) - 252px);
+  overflow:auto;overscroll-behavior:contain;pointer-events:auto;
+  scrollbar-width:thin;scrollbar-color:#989898 #141414;
+  transform-origin:bottom left;animation:lens-list .16s var(--pace)
+}
+@keyframes lens-list{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+#crossing:has(.pop:not([hidden])){z-index:9}
+#crossing .pop .capline{display:block;font-size:12px;letter-spacing:.06em;line-height:1.5;color:var(--gold);padding:8px 16px}
+#crossing .pop .divider{border-top:1px solid var(--hair);padding-top:12px;margin-top:4px}
+#crossing .pop button{
+  width:100%;min-height:36px;justify-content:flex-start;text-align:left;
+  gap:12px;font-size:13px;letter-spacing:.02em;
+  padding:4px 16px 4px 14px;border-radius:0;background:none;border:0;border-left:2px solid transparent
+}
+#crossing .pop button:focus-visible{outline-offset:-3px}
+#crossing .pop button:hover{background:#ffffff0f}
+#crossing .pop button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#ffffff08}
+.pop kbd,.pop [data-icon=arrow],.pop .how{flex:none;color:var(--annotation);margin-left:auto}
+.pop .how{font-size:12px;text-align:right}
+.pop .how [lang=en]{color:inherit}
+.pop button[aria-pressed=true] .how{color:inherit}
+#crossing .pop .sense{font-size:12px;color:var(--annotation);line-height:1.65;display:block;padding:12px 16px;border-top:1px solid var(--hair);margin-top:4px}
+#crossing .pop .sense [lang=en]{margin-top:4px;line-height:1.5;text-wrap:pretty}
+#crossing #scale{font:400 12px var(--figures);font-variant-numeric:tabular-nums;gap:4px}
+#crossing #scale svg{width:14px;height:14px}
+#airborne{display:flex;align-items:flex-end;gap:12px}
+#compass-pad,#altitude,.homeward{display:grid;gap:4px;--w:36px}
+#compass-pad{grid-template-columns:repeat(3,var(--w));grid-template-rows:repeat(2,34px)}
+#airborne button{touch-action:none;height:34px;line-height:1.25}
+#compass-pad button,#altitude button{border:1px solid var(--hair);background:#141414da;border-radius:8px;width:var(--w);height:100%}
+#compass-pad button:is(:hover,:active),#altitude button:is(:hover,:active){background:#202020;color:var(--gold)}
+#compass-pad button:first-child{grid-column:2}
+#compass-pad button:nth-child(2){grid-column:1}
+#altitude{grid-template-rows:repeat(2,34px);font-size:13px}
+#airborne .homeward button{width:100%;font-size:13px;padding:0 12px}
+@media(max-width:880px),(pointer:coarse){
+  #transport .stepper button,#crossing .pop button,#airborne button,#transport .primary{min-height:44px}
+  #transport .stepper button,#transport .travel-icon{width:44px;height:44px;min-width:44px}
+  #compass-pad,#altitude,.homeward{--w:44px;grid-template-rows:repeat(2,44px)}
+  #transport{gap:8px}
+  #crossing .pop{max-height:calc(100dvh - var(--bf-chrome-top) - var(--bf-chrome-bottom) - 288px)}
+}
+@media(max-width:710px){
+  #crossing .pop{max-height:calc(100dvh - var(--bf-chrome-top) - var(--bf-chrome-bottom) - 348px)}
+  #travel #crossing{gap:4px}
+  #airborne{justify-content:space-between;width:100%;gap:8px}
+  #transport{align-items:flex-end;justify-content:space-between}
+  #transport .primary{margin-left:auto}
+  #transport .stepper{position:absolute;right:0;bottom:52px}
+  #city[data-phase=street]:not([data-flight=true]) #travel .inscription{
+    min-height:92px;display:flex;justify-content:center;flex-direction:column;
+    width:calc(100% - 56px)
+  }
+  #crossing :is(#mode,#choices,#fork,#visit,#scale){padding:0 8px;gap:4px}
+  #crossing #choices [data-icon=chevron]{display:none}
+}
+@media(max-width:570px){
+  #crossing #points{left:-48px}
+  #crossing #mode,#crossing #choices{width:44px;padding:0}
+  #mode #take,#crossing #choices>.duo,#mode [data-icon=chevron]{display:none}
+  #crossing #scale{padding:0;width:44px}
+  #crossing #scale [data-icon=reset]{display:none}
+  #crossing #scale #power{font-size:11px;letter-spacing:0}
+  #crossing :is(#fork,#visit){flex:0 1 auto;min-width:0;max-width:calc(100% - 96px);padding:4px 8px}
+  #crossing:has(#scale:not([hidden])) :is(#fork,#visit){max-width:calc(100% - 144px)}
+  #crossing:has(#visit:not([hidden])) #fork{width:44px;padding:0}
+  #crossing:has(#visit:not([hidden])) #fork #spur{
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+  }
+  #crossing:has(#fork:not([hidden])) #visit{max-width:calc(100% - 144px)}
+  #crossing:has(#fork:not([hidden])):has(#scale:not([hidden])) #visit{max-width:calc(100% - 192px)}
+  #airborne .homeward button{font-size:12px;padding:0 8px}
+}
+@media(max-width:380px){
+  #transport{gap:4px}
+  #airborne{gap:4px}
+  #airborne .homeward button{padding:0 4px}
+  #crossing:has(#fork:not([hidden])):has(#scale:not([hidden])) #visit{padding-inline:4px}
+}
+@media(max-width:345px){
+  #crossing:has(#fork:not([hidden])):has(#scale:not([hidden])) #visit kbd{display:none}
+}
+@media(max-height:645px){
+  #travel #crossing .pop{
+    position:fixed;top:auto;left:var(--bf-chrome-left);bottom:calc(var(--bf-chrome-bottom) + 48px);
+    right:auto;max-height:calc(100dvh - var(--bf-chrome-top) - var(--bf-chrome-bottom) - 56px)
+  }
+  #travel #crossing .pop .capline{padding-block:4px}
+}
+@media(max-height:520px) and (min-width:711px){
+  #crossing .pop{transform-origin:bottom right}
+  #travel #crossing .pop{left:auto;right:var(--bf-chrome-right)}
+}
+@media(max-height:520px) and (max-width:710px){
+  #travel .inscription{display:none!important}
+  #travel #crossing{bottom:calc(100% + 8px)}
+  #city:not([data-flight=true]) #travel #crossing{left:0;right:auto;max-width:calc(100% - 52px)}
+}
+@media(prefers-reduced-motion:reduce){.pop{animation:none!important}}

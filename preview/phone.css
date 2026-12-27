@@ -1,0 +1,420 @@
+/* The portrait and horizontal openings use the same title and reveal clock.
+   The bridge clears the middle of the narrow frame above the travellers. */
+@media (orientation:portrait) {
+  #first-light .initials,#first-light.opening .initials {
+    left:50%;top:34%;max-width:calc(100vw - 24px);
+    font-size:clamp(15px,min(5vw,2.62dvh),34px)
+  }
+  #first-light .title-gate {gap:.75em}
+  #first-light .title-gate i {font-size:2.36em}
+  #first-light .title-gate span {font-size:1.82em}
+  #first-light .motto {display:grid;gap:.16em;padding-left:0}
+  #first-light .motto-en {font-size:max(11px,.615em);line-height:1.5}
+  #first-light {overflow:hidden}
+  #first-light .initials::before {max-width:100vw}
+  #first-light .motto .punct {display:none!important}
+}
+
+@media (pointer:coarse),(max-width:710px) and (orientation:portrait) {
+  html {-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  #city button,#city canvas,#workshop-visitor button {-webkit-touch-callout:none}
+  :is(#instructions,#exposure,#atlas) {
+    max-width:calc(100vw - 2 * max(var(--bf-chrome-left),var(--bf-chrome-right)) + 16px);
+    max-height:calc(100dvh - 2 * max(var(--bf-chrome-top),var(--bf-chrome-bottom)) + 16px)
+  }
+  #city #tools #options :is(button,a) {min-width:44px;min-height:44px}
+  #city #tools #options {gap:2px}
+  #city #release {bottom:max(10%,calc(var(--bf-chrome-bottom) + 52px));white-space:nowrap}
+  #city #release kbd,#workshop-visitor .room-return kbd,#city #travel kbd {display:none}
+  #city #release:active {transform:translateX(-50%) translateY(1px) scale(.985)}
+  #city #airborne button[data-held] {color:var(--bf-accent-ink);background:var(--accent)}
+  #city #airborne button[data-key] {touch-action:none}
+  #city[data-flight=true]:has(~ #boundary:not([hidden]) #edict:not(:empty)) .chrome::after {display:none}
+  #city #travel #stops button {min-height:44px}
+  #city #crossing .pop button {min-height:44px}
+  #city #tools #options {max-width:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right))}
+  #city footer > :is(a,span) {min-height:44px;justify-content:center}
+  #city :is(#display,#restore,#brand) {min-height:44px}
+  #city [data-tip]:focus-visible::after {overflow-wrap:anywhere}
+}
+
+/* One row for the lens, route and transport. The two thumb zones sit above
+   it, clear of the legal links even on a 320 CSS pixel display. */
+@media (max-width:710px) and (orientation:portrait),(pointer:coarse) and (orientation:portrait) {
+  #city {
+    --usable:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right));
+    --rail-gap:clamp(1px,calc((var(--usable) - 265px) / 5),4px);
+    --rail-key:clamp(44px,calc((var(--usable) - 21px) / 6),54px);
+    --rail-bottom:calc(var(--bf-chrome-bottom) + 48px);
+    --pad-bottom:52px;
+    --compass:clamp(52px,min(19vw,9dvh),84px)
+  }
+  #city .top {z-index:6}
+  #city .top #tools {gap:2px}
+  #city .top #tools #more {display:inline-flex}
+  #city .top #tools > :is(button,a) {width:36px;height:44px}
+  #city #tools #options {
+    position:absolute;top:48px;right:0;z-index:5;display:none;
+    background:#141414f7;border:1px solid var(--hair);border-radius:4px;padding:0 4px
+  }
+  #city #tools.open #options {display:flex}
+  #city[data-phase=street]:has(#tools.open) :is(#fork,#scale,#notice) {visibility:hidden}
+  #city #locator {top:calc(var(--bf-chrome-top) + 54px);width:clamp(80px,23vw,116px);gap:5px}
+  #city #locator #thumbnail {width:var(--compass);padding:5px}
+  #city #locator #locate-name {line-height:1.25;letter-spacing:0;font-size:12px}
+  #city #locator #locate-name [lang=en] {font-size:10px;line-height:1.18;letter-spacing:0}
+  #city #locator .duo {white-space:normal;overflow-wrap:anywhere}
+  #city #locator.at-inn #thumbnail {max-width:100%}
+  #city[data-flight=true] #locator {width:104px}
+  #city[data-flight=true] #locator #locate-name {width:100%;word-break:normal}
+  #city:has(#travel[data-popup]) #locator {opacity:0;visibility:hidden}
+  #city .lower-links {right:var(--bf-chrome-right);justify-content:space-between;pointer-events:none}
+  #city .lower-links footer {gap:4px}
+  #city footer > :is(a,span) {min-width:44px}
+  #city footer > :is(a,span) > span {display:none}
+  #city footer b {display:inline}
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel {
+    display:flex;flex-flow:row nowrap;justify-content:flex-end;
+    align-items:center;bottom:var(--rail-bottom);height:44px;
+    padding:0;gap:var(--rail-gap)
+  }
+  #city[data-phase=street][data-mode] #travel .inscription {display:none}
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel :is(#crossing,#transport) {
+    position:static;display:flex;flex-flow:row nowrap;align-items:center;margin:0;
+    padding:0;width:auto;gap:var(--rail-gap);max-width:none
+  }
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel :is(#mode,#choices,#view,#auto,#map,#ride) {
+    flex:none;min-height:44px;height:44px;width:var(--rail-key);padding:0;gap:0
+  }
+  #city[data-phase=street] #travel #crossing :is(#take,#choices>.duo,[data-icon=chevron]) {
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+  }
+  #city[data-phase=street] #travel #crossing :is(#mode,#choices) {padding:0;min-width:44px}
+  #city[data-phase=street]:not([data-instrument]) #travel #ride :is([data-icon],#trip) {display:none}
+  #city[data-phase=street]:not([data-instrument]) #travel #ride .trip-short {display:block}
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #walk-pad {
+    position:absolute;bottom:var(--pad-bottom);left:0
+  }
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #street-actions {
+    position:absolute;right:0;left:auto;bottom:var(--pad-bottom);
+    width:min(168px,calc(100% - var(--pad-span) - 8px))
+  }
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #street-actions :is(#visit,#fork) {
+    padding:4px;max-width:none;min-width:44px;width:100%;min-height:44px
+  }
+  /* The fork can stay in range for an entire walkway. Keep it under the
+     brand, separate from both the traveller and the changing stop name. */
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #street-actions:has(#fork:not([hidden])) {
+    display:flex
+  }
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #crossing #street-actions #fork {
+    position:fixed;inset:calc(var(--bf-chrome-top) + 54px) auto auto var(--bf-chrome-left);
+    width:140px;min-height:44px
+  }
+  #city[data-phase=street] #travel #crossing:has(#scale:not([hidden])) #street-actions #fork {
+    width:min(140px,calc(var(--usable) - 136px))
+  }
+  #city[data-phase=street] #travel #crossing:has(#fork:not([hidden])) #scale {
+    left:calc(var(--bf-chrome-left) + min(140px,calc(var(--usable) - 136px)) + 4px);
+    top:calc(var(--bf-chrome-top) + 54px);padding-inline:4px;min-width:44px
+  }
+  #city[data-phase=street]:has(#fork:not([hidden]),#scale:not([hidden])) #notice {
+    top:calc(var(--bf-chrome-top) + 120px)
+  }
+  #city[data-phase=street] #travel #street-actions #visit .duo {white-space:normal;text-wrap:balance}
+  #city #street-actions .duo [lang=en] {font-size:11px;line-height:1.18;letter-spacing:0}
+  #city[data-phase=street] #travel #crossing #scale {
+    position:fixed;left:var(--bf-chrome-left);top:calc(var(--bf-chrome-top) + 58px);
+    width:auto;min-width:54px;height:44px;padding-inline:8px
+  }
+  #city #travel #scale [data-icon=reset] {display:block}
+  #city #travel :is(#stops,#crossing .pop) {
+    position:fixed;inset:auto var(--bf-chrome-right) calc(var(--rail-bottom) + 52px) auto;
+    max-height:calc(100dvh - var(--bf-chrome-top) - var(--rail-bottom) - 116px);
+    width:min(var(--usable),356px);overscroll-behavior:contain;touch-action:pan-y
+  }
+  #city #travel :is(#stops,#crossing .pop) button {touch-action:pan-y}
+  #city #travel:is([data-popup],:has(#stops:not([hidden]))) :is(#walk-pad,#street-actions,#airborne) {
+    visibility:hidden;pointer-events:none
+  }
+  #city #travel[data-popup] #street-actions button {visibility:hidden}
+  #city #travel :is(#stops,#crossing .pop) [lang=en] {overflow-wrap:anywhere}
+  #city #travel #stops button>span {min-width:0;white-space:normal}
+  #city #travel #stops button>span:last-child {text-align:right}
+
+  /* Keep the two-finger flight controls below the centred warnings. */
+  #city[data-flight=true] #travel {bottom:var(--rail-bottom);display:block;padding:0}
+  #city[data-flight=true] #travel #crossing {
+    inset:auto auto calc(100% + 4px) 0;max-width:none;align-items:center
+  }
+  #city[data-flight=true] #travel #crossing .pop {
+    inset:auto var(--bf-chrome-right) calc(var(--rail-bottom) + 148px) auto;
+    max-height:calc(100dvh - var(--bf-chrome-top) - var(--rail-bottom) - 198px)
+  }
+  #city #airborne {width:100%;display:flex;align-items:end;justify-content:space-between;gap:4px}
+  #city #airborne #altitude {margin-left:auto}
+  #city #airborne .homeward {min-width:64px}
+  #city #airborne .homeward button {padding-inline:4px}
+
+  /* The door sign passes through the header on the way to the table.
+     Put the live map below the camera key. Its accessible label and the
+     map dialog both name this stop. No duplicate exit during the walk. */
+  #city[data-instrument] {
+    --table-action:132px;
+    --table-name:clamp(88px,calc(var(--usable) - var(--table-action) - 52px),124px);
+    --table-row:calc(var(--table-name) + var(--table-action) + 52px)
+  }
+  #city[data-instrument][data-phase=street] #travel {
+    bottom:var(--rail-bottom);display:grid;grid-template-columns:minmax(0,1fr);gap:4px;
+    grid-template-rows:auto auto
+  }
+  #city[data-instrument][data-phase=street] #travel :is(#crossing,#transport) {
+    width:100%;max-width:none;display:flex;flex-wrap:nowrap;align-items:center;
+    position:static;gap:4px;justify-content:flex-end
+  }
+  #city[data-instrument][data-phase=street] #travel #crossing {
+    width:var(--table-row);justify-self:end;justify-content:flex-start
+  }
+  #city[data-instrument] #travel #transport :is(#auto,#map),
+  #city[data-instrument] #travel #street-actions #folio-notes[hidden] ~ #visit {display:none}
+  #city[data-instrument] #travel #transport #view {
+    margin-left:auto;height:44px;width:var(--table-name);padding-inline:4px
+  }
+  #city[data-instrument] #travel #crossing #folio-notes {width:var(--table-name)}
+  #city[data-instrument] #travel #crossing #mode {width:44px}
+  #city[data-instrument] #travel #transport #ride,
+  #city[data-instrument] #travel #crossing #street-actions #visit {width:var(--table-action);margin:0;min-height:44px;padding-inline:8px}
+  #city[data-instrument] #travel #crossing .pop {
+    bottom:calc(var(--rail-bottom) + 100px);
+    max-height:calc(100dvh - var(--bf-chrome-top) - var(--rail-bottom) - 152px)
+  }
+
+  #city:not([data-phase=street]) #travel {flex-direction:row;gap:4px;bottom:var(--rail-bottom);align-items:end}
+  #city:not([data-phase=street]) #travel .inscription {flex:auto;width:auto;min-width:0}
+  #city:not([data-phase=street]) #travel #place {font-size:clamp(18px,5.3vw,24px);letter-spacing:.03em}
+  #city:not([data-phase=street]) #place [lang=en] {font-size:11px;letter-spacing:0;line-height:1.2}
+  #city:not([data-phase=street]) #travel #transport {flex:none;width:auto}
+}
+@media (orientation:portrait) and (max-height:620px) {
+  #city[data-flight=true] #travel #crossing {
+    position:fixed;inset:calc(var(--bf-chrome-top) + 54px) auto auto var(--bf-chrome-left)
+  }
+  #city[data-flight=true] #travel #crossing #scale {position:static}
+  #city[data-flight=true]:has(#tools.open) #travel #mode {visibility:hidden}
+  #city[data-flight=true] #travel #crossing .pop {
+    top:calc(var(--bf-chrome-top) + 104px);bottom:auto;
+    max-height:calc(100dvh - var(--bf-chrome-top) - var(--rail-bottom) - 106px)
+  }
+}
+@media (orientation:portrait) and (max-height:675px) and (max-width:535px) {
+  #city[data-at-folio] {--pad-lead:48px}
+}
+@media (orientation:portrait) and (min-height:676px) and (max-width:880px) {
+  #city #travel #walk-pad:not([data-axis=look]) {grid-template-rows:repeat(3,44px)}
+  #city #travel #walk-pad:not([data-axis=look]) #back {grid-row:3}
+  #city #travel #walk-pad:not([data-axis=look]) .walk-center {display:flex}
+}
+
+/* Two thumb zones. Keep the movement pad beside the actions instead of
+   above them so it clears the traveller at the end of the opening. */
+@media (orientation:portrait) and (min-width:340px) and (max-width:710px),
+       (pointer:coarse) and (orientation:portrait) and (min-width:340px) and (max-width:880px) {
+  #city {--pad-bottom:0px}
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel {
+    --rail-key:clamp(44px,calc((var(--usable) - 164px) / 3),54px);
+    --rail-gap:4px;
+    --unit:calc(var(--rail-key) + var(--rail-gap))
+  }
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #crossing {
+    position:absolute;inset:auto var(--unit) 48px auto;height:44px
+  }
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #crossing :is(#mode,#choices) {
+    width:var(--rail-key)
+  }
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #auto {
+    position:absolute;inset:auto 0 48px auto
+  }
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #street-actions {
+    inset:auto calc(-1 * var(--unit)) 48px auto;width:calc(3 * var(--unit) - var(--rail-gap))
+  }
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel :is(#stops,#crossing .pop) {
+    bottom:calc(var(--rail-bottom) + 100px);
+    max-height:calc(100dvh - var(--bf-chrome-top) - var(--rail-bottom) - 158px)
+  }
+}
+
+/* Workshop. The numbers follow the controls and never cover the pad. */
+@media (max-width:710px) and (orientation:portrait),(pointer:coarse) and (orientation:portrait) {
+  #workshop-visitor .room-heading {align-items:flex-start;gap:8px}
+  #workshop-visitor .room-heading h2 {flex:auto;min-width:0;max-width:none}
+  #workshop-visitor .room-heading h2 [lang] {font-size:clamp(24px,5.8vw,32px);letter-spacing:.02em;text-wrap:balance}
+  #workshop-visitor .room-return {flex:none;padding:0 8px;gap:4px}
+  #workshop-visitor .showroom {
+    inset:auto var(--bf-chrome-right) var(--bf-chrome-bottom) var(--bf-chrome-left);
+    padding-bottom:52px;align-items:end;gap:8px
+  }
+  #workshop-visitor .showroom .case-list {
+    position:absolute;inset:auto 0 0;justify-content:space-between;gap:4px;margin:0
+  }
+  #workshop-visitor .case-list button {flex:1;min-width:44px;height:44px}
+  #workshop-visitor .case-toolbar {flex:auto;max-width:172px;min-width:0}
+  #workshop-visitor .case-toolbar .case-tools {display:flex;flex-direction:column;align-items:flex-end}
+  #workshop-visitor .showroom .case-tools button {
+    width:100%;min-width:44px;min-height:44px;max-width:100%;padding:4px;
+    font-size:13px;line-height:1.2;text-align:center;justify-content:center
+  }
+  #workshop-visitor .case-toolbar .case-tools span {text-align:center;overflow-wrap:anywhere;text-wrap:balance}
+  #workshop-visitor .case-toolbar .case-tools small {display:block;font-size:11px}
+  #workshop-visitor .case-toolbar .case-tools kbd {display:none}
+  #workshop-visitor .case-pad .case-purpose {font-size:11px}
+  #shop[data-layout] {
+    max-height:50dvh;padding-inline:var(--bf-chrome-left) var(--bf-chrome-right);
+    padding-bottom:var(--bf-chrome-bottom)
+  }
+  #shop .proof {overscroll-behavior:contain;touch-action:pan-y}
+  #shop #dismiss {margin-right:-8px}
+  #shop[data-plugin] .shop-actions {gap:4px}
+  #instructions .guide-tabs button {min-height:44px}
+  #atlas[open] {
+    height:min(830px,calc(100dvh - var(--bf-chrome-top) - var(--bf-chrome-bottom)));
+    display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden
+  }
+  #atlas #the-chart {height:auto;min-height:0}
+  #atlas #destinations {grid-auto-rows:auto;align-content:start}
+  #atlas #where {padding-top:8px;margin-top:8px}
+  #atlas #where .duo {overflow-wrap:anywhere}
+  #atlas #where #pin-note {line-height:1.4}
+  #atlas #key-line {line-height:1.1}
+  #atlas #key-line span[lang] {line-height:1.1}
+  #city #travel #stops button {gap:8px}
+}
+@media (orientation:portrait) and (max-width:374px) {
+  #workshop-visitor .room-return {width:44px;padding:0}
+  #workshop-visitor .room-return span {
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden
+  }
+  #city #travel #street-actions .duo [lang=en] {font-size:10px}
+  #city #travel #street-actions .duo {line-height:1.18}
+  #city #travel #street-actions #visit {font-size:12px}
+  #city[data-instrument] #travel #transport #view {gap:4px}
+  #city[data-instrument] #travel #ride [data-icon],#city[data-instrument] #travel #view svg {display:none}
+}
+@media (orientation:portrait) and (min-height:676px) and (max-width:880px) {
+  #workshop-visitor .showroom .case-pad {grid-template-rows:repeat(3,44px)}
+  #workshop-visitor .case-pad [data-key=S] {grid-area:3 / 2}
+  #workshop-visitor .case-pad .case-purpose {position:static;grid-area:2 / 2}
+  #workshop-visitor .case-pad .case-purpose small {display:block;margin-left:0}
+}
+
+/* Short landscape phones retain the existing wide-shot controls. */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:540px) {
+  #shop[data-layout] {
+    --edge:var(--bf-chrome-right);
+    --inset:max(12px,var(--bf-chrome-top),var(--bf-chrome-bottom))
+  }
+  #shop[data-layout][data-side=left] {--edge:var(--bf-chrome-left)}
+  #city .lower-links {gap:4px}
+  #city footer {gap:4px}
+  #city footer > :is(a,span) {min-width:44px}
+  #city footer > :is(a,span) > span {display:none}
+  #city footer b {display:inline}
+  #city #tools :is(button,a) {min-height:44px}
+  #city #tools.open #options {z-index:8}
+  #city[data-flight=true] #travel .inscription {display:none}
+  #city[data-flight=true] #travel #airborne {width:100%;gap:4px}
+  #city[data-flight=true] #airborne #altitude {margin-left:auto}
+  #boundary #edict {
+    width:max(186px,calc(100vw - 2 * max(var(--bf-chrome-left),var(--bf-chrome-right)) - 344px))
+  }
+  #city:has(#tools.open) #travel #map {visibility:hidden}
+  #city #travel:has(#stops:not([hidden])) #stops {
+    inset:auto 0 52px auto;
+    max-height:calc(100dvh - var(--bf-chrome-top) - var(--bf-chrome-bottom) - 114px)
+  }
+  #city #travel:has(#stops:not([hidden])) #map {z-index:8}
+  #city[data-flight=true] #travel #crossing .pop {
+    right:calc(var(--bf-chrome-right) + 52px);left:auto;
+    max-width:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right) - 52px)
+  }
+  #atlas[open] {
+    display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+    height:calc(100dvh - var(--bf-chrome-top) - var(--bf-chrome-bottom));overflow:hidden;
+    padding-bottom:8px
+  }
+  #atlas .cap {margin-bottom:8px;padding-block:0}
+  #atlas .cap h2 .duo {display:flex;gap:8px;align-items:baseline}
+  #atlas #the-chart {height:auto;min-height:0;grid-template-columns:1fr 1fr;gap:8px}
+  #atlas #plan-view {padding:4px}
+  #atlas #where {margin-top:6px;padding-top:6px}
+  #atlas #where #pin-note {margin-top:4px;font-size:12px;line-height:1.3}
+  #atlas #where #pin-name,#atlas #where #pin-name [lang] {font-size:13px}
+  #atlas #where #pin-name [lang] {display:inline;margin-left:8px}
+  #atlas #where #pin-note [lang] {display:inline;margin-left:8px}
+  #atlas #key-line {font-size:11px;gap:6px}
+  #atlas #key-line [lang] {font-size:10px}
+  #city #release {padding-block:6px}
+  #instructions .guide-tabs button {min-height:44px}
+  #instructions #passage {margin:0;right:76px;z-index:2}
+  #city:has(#travel[data-popup]) #locator {visibility:hidden}
+  #instructions .here {padding-top:4px;padding-bottom:4px}
+  #instructions .here [lang] {display:inline;margin-left:8px}
+}
+
+#touch-return {display:none}
+@media (pointer:coarse) {
+  #city #release,#city #touch-return {
+    --landing:max(10%,calc(var(--bf-chrome-bottom) + 52px));
+    bottom:var(--landing);height:56px;position:fixed;z-index:4
+  }
+  #city #release {
+    left:calc(50% - 40px);width:min(200px,calc(100vw - 132px));
+    letter-spacing:0;font-size:15px;padding-inline:8px
+  }
+  #city #release small {letter-spacing:0;font-size:11px}
+  #city #touch-return {
+    left:calc(50% + min(68px,calc(50vw - 98px)));width:72px;
+    color:var(--ivory);border:1px solid var(--hair);border-radius:8px;
+    background:#141414e6;font-size:14px;opacity:0;pointer-events:none;
+    visibility:hidden;display:inline-flex;
+    transition:opacity .15s ease,visibility 0s .15s,transform .14s var(--pace)
+  }
+  /* The mobile action row and the lift panel share a rectangle. Fade the
+     outgoing text first. Keep the return target stationary while the door
+     opens, until the same handover marker as the rest of the chrome. */
+  #city:is([data-phase=opening],[data-phase=down]) #travel .inscription {
+    max-width:calc(50vw + 48px - var(--bf-chrome-left))
+  }
+  #city[data-phase=opening] #ride:disabled {visibility:hidden;opacity:0;pointer-events:none}
+  #city:is([data-phase=docked],[data-phase=opening]):not([data-jetty]) #touch-return,
+  #city[data-phase=waiting][data-retry] #touch-return {
+    opacity:1;visibility:visible;pointer-events:auto;
+    transition:opacity .24s ease .15s,visibility 0s .15s,transform .14s var(--pace)
+  }
+  #city[data-jetty] #touch-return {transition:opacity .46s ease,visibility 0s .46s}
+  #city[data-phase=waiting][data-retry] #touch-return {
+    bottom:calc(var(--bf-chrome-bottom) + 108px);left:auto;right:var(--bf-chrome-right)
+  }
+}
+@media (pointer:coarse) and (prefers-reduced-motion:no-preference) {
+  #city[data-phase=docked] #travel {
+    transition:opacity .15s ease,visibility 0s .15s
+  }
+  #city[data-phase=docked] #release:not([hidden]) {
+    transition:opacity .24s ease .15s,visibility 0s .15s,background-color .15s,border-color .15s
+  }
+  @starting-style {
+    #city[data-phase=docked] #release:not([hidden]) {opacity:0;visibility:hidden}
+  }
+  #city #release[hidden] {
+    transition:opacity .15s ease,display .15s allow-discrete
+  }
+  #city:is([data-phase=opening],[data-phase=down],[data-phase=up]) #travel {
+    transition:opacity .29s ease .15s,visibility 0s .15s
+  }
+  #city:is([data-phase=up],[data-phase=down]) #ride {
+    transition:opacity .22s ease .15s,visibility 0s .15s,transform .14s,background .14s,color .14s
+  }
+}
+@media (pointer:coarse) and (prefers-reduced-motion:reduce) {
+  #city:is([data-phase]) #touch-return {transition:none!important}
+}

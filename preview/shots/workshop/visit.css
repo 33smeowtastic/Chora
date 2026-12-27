@@ -1,0 +1,110 @@
+#city[data-workshop] .chrome,#city.cleared #workshop-visitor,
+body:has(> #shop[open]) #workshop-visitor{opacity:0;visibility:hidden;pointer-events:none;transition:none}
+#workshop-visitor{
+  position:fixed;z-index:5;inset:0;pointer-events:none;
+  color:var(--ivory);font:400 14px/1.4 var(--letters);
+  background:linear-gradient(to bottom,#0909099f,transparent 19%,transparent 79%,#09090980)
+}
+#workshop-visitor button{pointer-events:auto;font:inherit;gap:8px;min-height:40px;padding:4px 12px;
+  background:rgb(19 20 20 / 88%);border:1px solid var(--hair);border-radius:8px;touch-action:none}
+#workshop-visitor button:is(:hover,:focus-visible,[data-facing]){color:var(--accent);border-color:var(--accent)}
+#workshop-visitor button[data-pressed]{color:var(--ink);background:var(--accent)}
+#workshop-visitor kbd{font:400 12px/1.2 var(--figures);padding:0;background:none;color:inherit}
+#workshop-visitor :is(.room-heading,.showroom){position:absolute;left:var(--bf-chrome-left);right:var(--bf-chrome-right);display:flex;justify-content:space-between}
+#workshop-visitor .room-heading{top:var(--bf-chrome-top);align-items:flex-start}
+#workshop-visitor .showroom{bottom:var(--bf-chrome-bottom);align-items:flex-end}
+#workshop-visitor h2{margin:0;text-align:left;font:400 16px/1.6 var(--caption);letter-spacing:.075em;text-shadow:0 1px 4px #090909}
+#workshop-visitor h2 span{display:block}
+#workshop-visitor h2 span[lang]{text-transform:uppercase;font:400 clamp(28px,1.6vw,32px)/1.28 "Brothforge Display",Manrope,sans-serif;color:var(--gold)}
+#workshop-visitor small{display:block;font-size:12px;color:var(--annotation)}
+#workshop-visitor .case-pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,40px);gap:4px}
+#workshop-visitor .case-pad button{width:100%;gap:3px;padding:0}
+#workshop-visitor [data-key=W]{grid-area:1 / 2}
+#workshop-visitor [data-key=A]{grid-area:2 / 1}
+#workshop-visitor [data-key=D]{grid-area:2 / 3}
+#workshop-visitor [data-key=S]{grid-area:3 / 2}
+#workshop-visitor :is(.case-list,.case-tools){display:flex;gap:4px;justify-content:flex-end}
+#workshop-visitor .case-list{margin-top:8px}
+#workshop-visitor .case-list button{min-width:42px;padding:0;font:400 13px/1 var(--figures)}
+#workshop-visitor .case-peek{min-width:180px;text-align:left}
+#workshop-visitor .case-peek kbd{color:var(--accent)}
+#workshop-visitor :is(.case-peek,.room-return) span{text-align:left}
+#workshop-visitor .case-eye{min-width:126px;justify-content:center}
+#workshop-visitor .case-eye span{text-align:left}
+#workshop-visitor .case-purpose{
+  grid-area:2 / 2;text-align:center;align-self:center;
+  font:400 12px/1.3 var(--letters);text-shadow:0 1px 3px #090909,0 1px 5px #090909
+}
+#workshop-visitor .case-purpose small{font-size:11px}
+@media(max-height:535px),(max-width:880px),(pointer:coarse){
+  #workshop-visitor .case-pad{position:relative}
+  #workshop-visitor .case-purpose{position:absolute;inset:auto 0 calc(100% + 6px);grid-area:auto}
+  #workshop-visitor .case-purpose small{display:inline;margin-left:6px}
+  #workshop-visitor .case-eye{min-width:106px;gap:5px;padding-inline:7px}
+  #workshop-visitor .case-eye kbd{display:none}
+}
+@media(max-height:535px),(max-width:760px){
+  #workshop-visitor .case-pad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,40px)}
+  #workshop-visitor [data-key=S]{grid-area:2 / 2}
+  #workshop-visitor .case-list button{min-width:40px}
+  #workshop-visitor .case-list{margin-top:4px}
+  #workshop-visitor .case-peek{min-width:155px}
+  #workshop-visitor .case-tools small{display:none}
+  #workshop-visitor :is(.case-pad,.case-peek) kbd{display:none}
+  #workshop-visitor h2{font-size:13px}
+}
+@media(max-width:540px){
+  #workshop-visitor .showroom{bottom:16px;left:12px;right:12px}
+  #workshop-visitor .case-list{position:absolute;right:0;bottom:96px}
+  #workshop-visitor .case-tools{flex-direction:column;align-items:flex-end}
+  #workshop-visitor .case-peek{min-width:0;padding-inline:8px}
+  #workshop-visitor .room-return{padding-inline:6px}
+  #workshop-visitor h2{max-width:48vw}
+}
+
+@media(max-width:880px),(pointer:coarse){
+  #workshop-visitor button,#workshop-visitor .case-list button{min-width:44px;min-height:44px}
+  #workshop-visitor .case-pad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px)}
+  #workshop-visitor [data-key=S]{grid-area:2 / 2}
+  #workshop-visitor h2 span[lang]{font-size:24px}
+}
+
+/* The painted name is already in view at the threshold. */
+#workshop-visitor:not([data-phase=look]) h2{visibility:hidden}
+#workshop-visitor[data-phase=exit] .room-heading{visibility:hidden}
+#workshop-visitor[data-phase=exit]{background:none}
+#workshop-visitor[data-phase=look] h2{animation:room-head-in .37s var(--pace) both}
+@keyframes room-head-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#workshop-visitor[data-phase=look] h2{animation:none}}
+
+/* Same resting position, glyph and floating stick as on the street. Keep
+   the directions' footprint so the exhibit buttons never move under a tap. */
+#workshop-visitor .showroom .case-pace {
+  display:flex;align-items:center;justify-content:center;
+  position:fixed;left:var(--bf-chrome-left);bottom:calc(var(--bf-chrome-bottom) + 52px);
+  width:var(--step,44px);height:var(--step,44px);padding:0;
+  border:1px solid var(--hair);border-radius:50%;color:var(--ivory);
+  background:rgb(20 20 20 / 76%);transition:opacity .16s var(--pace)
+}
+#workshop-visitor .showroom .case-pace svg {
+  width:22px;height:22px;fill:none;stroke:currentColor;
+  stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round
+}
+#workshop-visitor .showroom .case-pace:is(:hover,:focus-visible){
+  color:var(--accent);border-color:var(--accent)
+}
+#workshop-visitor .showroom .case-pad {
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .14s var(--pace),visibility 0s .14s
+}
+#workshop-visitor[data-directions] .showroom .case-pad {
+  opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s
+}
+#workshop-visitor:is([data-directions],[data-dragging]) .showroom .case-pace,
+#workshop-visitor[data-phase=forward] .case-toolbar {opacity:0;visibility:hidden;pointer-events:none}
+@media(orientation:landscape),(min-width:711px) and (pointer:fine){
+  #workshop-visitor .showroom .case-pad {translate:0 -52px}
+}
+@media(prefers-reduced-motion:reduce){
+  #workshop-visitor .showroom :is(.case-pad,.case-pace){transition:none}
+}

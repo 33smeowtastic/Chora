@@ -1,0 +1,26 @@
+{
+  "name": "@brothforge/chora",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chora — a walkable city, a continuous camera and a small two-way rail example.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://chora.brothforge.com/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/33smeowtastic/Chora.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build": "node --experimental-vm-modules scripts/build.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs edge/*.test.mjs",
+    "check": "node --experimental-vm-modules scripts/check-source.mjs && npm test && npm run build",
+    "prestart": "npm run build"
+  },
+  "dependencies": {
+    "three": "0.185.1"
+  }
+}

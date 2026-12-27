@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>培养皿 · 轨道示例</title>
+<style>
+  :root {
+    --edge: clamp(24px, 4vw, 64px);
+    --left: max(var(--edge), 16px + env(safe-area-inset-left));
+    --right: max(var(--edge), 16px + env(safe-area-inset-right));
+    --top: calc(20px + env(safe-area-inset-top));
+    --bottom: max(20px, 12px + env(safe-area-inset-bottom));
+    --signal: #bff55c;
+    font: 14px/1.5 Manrope, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-synthesis: none;
+    background: #090909;
+    color: #f2f1eb;
+  }
+  body {
+    margin: 0; height: 100dvh; overflow: hidden; user-select: none; -webkit-user-select: none;
+    background: radial-gradient(ellipse at 50% 45%, #393632, #19191b 56%, #090909 92%);
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab }
+  canvas:active { cursor: grabbing }
+  header, nav {
+    position: fixed; left: var(--left); right: var(--right); display: flex;
+    align-items: center; justify-content: space-between; gap: 12px;
+  }
+  header { top: var(--top); align-items: start; pointer-events: none }
+  h1 { font-size: clamp(20px, 2vw, 26px); font-weight: 500; margin: 0 }
+  #status { color: #dfbd7b; margin: 4px 0 0; text-wrap: balance }
+  nav { bottom: var(--bottom); justify-content: center }
+  button {
+    pointer-events: auto; cursor: pointer; color: inherit; touch-action: none;
+    font: inherit; background: #1c1d1f; border: 1px solid #5a5a5a; border-radius: 8px;
+    padding: 0 20px; height: 34px; transition: transform 140ms, background 140ms, color 140ms;
+    -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+  }
+  #reset { height: 44px; width: 44px; flex: none; padding: 0; background: none; border: 0; font-size: 24px }
+  button:focus-visible { outline: 2px solid var(--signal); outline-offset: 4px }
+  button:active, button.held { transform: translateY(1px) scale(.985) }
+  button.next, button.held { color: #171a11; background: var(--signal); border-color: #191919 }
+  button:disabled { opacity: .48; cursor: default }
+  @media (hover:hover) { button:enabled:hover { border-color: #f2f1eb } #reset:hover { color: var(--signal) } }
+  @media (pointer:coarse), (max-width:780px) { button { height: 48px; flex: 1; max-width: 155px; padding: 0 8px } }
+  @media (max-width:480px) { body { font-size: 13px } #reset { width: 40px } }
+  @media (max-height:480px) {
+    header { top: max(8px,env(safe-area-inset-top)) }
+    h1 { font-size: 17px }
+    #status { margin: 0 }
+    canvas { height: calc(100% - var(--bottom) - 16px) }
+    nav { bottom: max(8px,env(safe-area-inset-bottom)) }
+    nav button { height: 44px; max-width: 110px }
+  }
+  @media (prefers-reduced-motion:reduce) { button { transition: none } }
+</style>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas aria-label="铜拱桥、摆渡车与观景梯"></canvas>
+<header>
+  <div><h1>培养皿 · 轨道示例</h1><p id="status" role="status">正在组装轨道…</p></div>
+  <button id="reset" type="button" aria-label="回到起点" aria-keyshortcuts="R" title="回到起点 (R)">↺</button>
+</header>
+<nav aria-label="步行">
+  <button id="down" type="button" aria-keyshortcuts="ArrowLeft ArrowDown A S">← 后退</button>
+  <button id="up" type="button" aria-keyshortcuts="ArrowRight ArrowUp D W">前进 →</button>
+</nav>
+<script type="module" src="./main.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+@import url("../catalog/project.css");
+body:has(> #shop[open]) #city :is(.chrome,#notice,#restore){
+  opacity:0;visibility:hidden;transition:none
+}
+#shop{
+  --quiet:#c6c6c6;--rule:#ffffff47;--title:var(--gold);
+  --edge:var(--bf-chrome-right);
+  --span:clamp(284px,25vw,416px);
+  --inset:max(24px,calc(env(safe-area-inset-top,0px) + 12px),calc(env(safe-area-inset-bottom,0px) + 12px));
+  --swing:12px;
+  position:fixed;inset:0;margin:auto var(--edge) auto auto;
+  width:var(--span);max-width:none;max-height:calc(100dvh - var(--inset) * 2);
+  color:var(--ivory);border:0;background:none;padding:0;overflow:hidden;
+  font-synthesis:none;color-scheme:dark
+}
+#shop[data-side=left]{
+  --edge:var(--bf-chrome-left);--swing:-12px;
+  margin-inline:var(--edge) auto
+}
+#shop[open]{
+  display:grid;
+  animation:receive-letter 240ms var(--pace)
+}
+/* The page resumes immediately on Escape. Let the native top-layer
+   text and its shade recede together without a second dialog or a timer. */
+@supports (transition-behavior:allow-discrete){
+  @media (prefers-reduced-motion:no-preference){
+    #city:not(:has(#motion[aria-pressed=true])) ~ #shop:not([open]),
+    #city:not(:has(#motion[aria-pressed=true])) ~ #shop:not([open])::backdrop{
+      opacity:0;pointer-events:none;animation:none;
+      transition:opacity 240ms var(--pace),display 240ms allow-discrete,overlay 240ms allow-discrete
+    }
+  }
+}
+@keyframes receive-letter{
+  from{opacity:0;transform:translateX(var(--swing))}
+}
+@keyframes receive-ink{
+  from{opacity:0}
+}
+#shop::backdrop{
+  background:rgb(9 9 9 / 8%);animation:receive-ink 240ms var(--pace)
+}
+#shop[data-layout=rail]::backdrop{
+  --from:to left;
+  background:linear-gradient(var(--from),rgb(9 9 9 / 98%),rgb(9 9 9 / 90%) 27%,transparent 43%)
+}
+#shop[data-layout=rail][data-side=left]::backdrop{--from:to right}
+#shop[data-layout=rail] .leaf-no{order:-1;border-right:1px solid var(--rule);padding-right:8px}
+#shop[data-layout=rail] .cap{padding-bottom:6px}
+#shop[data-layout=folio]{
+  --quiet:#55564f;--rule:#cecec0;--title:#8b1e2d;--focus:var(--title);
+  --edge:calc(var(--bf-chrome-right) * .6);--span:clamp(295px,27vw,430px);
+  color:#222320;background:#f3f2e9;color-scheme:light;border-radius:4px;
+  padding:8px clamp(16px,1.7vw,28px) 20px;border:1px solid var(--rule)
+}
+#shop[data-layout=folio][data-side=left]{--edge:calc(var(--bf-chrome-left) * .6)}
+#shop[data-layout=folio] .leaf-no{margin-left:auto}
+@media(max-width:1110px){
+  #shop{--edge:24px;--span:clamp(264px,27vw,300px)}
+  #shop[data-side=left]{--edge:24px}
+  #shop[data-layout=folio]{--span:clamp(270px,29vw,318px)}
+}
+@media(max-height:545px),(max-width:880px){
+  #shop{
+    --span:clamp(236px,30vw,302px);--edge:max(16px,calc(env(safe-area-inset-right,0px) + 12px));
+    --inset:max(12px,calc(env(safe-area-inset-top,0px) + 4px),calc(env(safe-area-inset-bottom,0px) + 8px))
+  }
+  #shop[data-layout=folio]{--span:clamp(254px,31vw,329px);--edge:max(12px,calc(env(safe-area-inset-right,0px) + 8px));padding:0 12px 12px}
+  #shop[data-side=left],#shop[data-layout=folio][data-side=left]{--edge:max(16px,calc(env(safe-area-inset-left,0px) + 12px))}
+  #shop[data-layout=rail]::backdrop{background:linear-gradient(var(--from),#090909 0%,#090909ed 30%,transparent 48%)}
+  #shop[data-layout=rail] .cap{padding:0}
+  #shop #address{font-size:calc(13px * var(--scale))}
+}
+@media(orientation:landscape) and (max-height:440px){
+  /* Keep the whole play target accessible before scrolling long titles. */
+  #shop .inventory{grid-row:1}
+}
+@media(orientation:portrait){
+  #shop,#shop[data-layout=folio],#shop[data-layout=rail]{
+    inset:auto 0 0;margin:0 auto;width:min(100vw,520px);
+    padding:0 16px max(12px,env(safe-area-inset-bottom,0px))
+  }
+  /* At 140% a two-line title used the first paragraph's whole viewport.
+     Grow upwards with the slider, keeping the masthead and actions clear. */
+  #shop[data-layout][open]{
+    max-height:min(calc(70dvh + (var(--ui-scale,1) - 1) * 44dvh),
+      calc(100dvh - var(--bf-chrome-top,20px) - 52px))
+  }
+  #shop[data-layout=rail]{background:#141414}
+  #shop[data-layout=rail]::backdrop{background:#09090926}
+  #shop[open]{animation-name:receive-drawer}
+}
+@keyframes receive-drawer{from{opacity:0;transform:translateY(12px)}}
+#city:has(#motion[aria-pressed=true]) ~ #shop[open],
+#city:has(#motion[aria-pressed=true]) ~ #shop::backdrop{animation:none}
+#city:has(#motion[aria-pressed=true]) ~ #shop :is(button,a,.play-preview span){transition:none}
+@media(prefers-reduced-motion:reduce){
+  #shop[open],#shop::backdrop{animation:none}
+}
+
+/* Retain the projected side of the doorway. At phone widths a card still
+   needs room for two targets and native media controls. */
+@media(orientation:landscape){
+  #shop:not([data-plugin]){
+    --clear-width:calc(var(--frontage,100vw) - var(--edge) - 4px);
+    width:min(var(--span),max(clamp(218px,22vw,240px),var(--clear-width)))
+  }
+  #shop:not([data-plugin])[data-layout=rail]::backdrop{
+    --shadow:clamp(max(24vw,220px),calc(var(--frontage,44vw) - 1vw),max(31vw,220px));
+    background:linear-gradient(var(--from),#090909fa,#090909ed var(--shadow),transparent calc(var(--shadow) + 14vw))
+  }
+}
+@media(orientation:landscape) and (max-width:780px){
+  #shop:not([data-plugin])[data-layout=folio]{padding-inline:8px}
+  #shop[data-layout=rail]::backdrop{background:linear-gradient(var(--from),#090909 0%,#090909ed 39%,transparent 60%)}
+}

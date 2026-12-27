@@ -1,0 +1,49 @@
+#crossing{
+  position:absolute;left:0;bottom:calc(100% + 16px);display:flex;
+  align-items:center;gap:8px;max-width:100%;flex-wrap:wrap
+}
+#crossing button{
+  color:var(--ivory);font-size:13px;letter-spacing:.025em;line-height:1.25;
+  background:#141414da;border:1px solid var(--hair);
+  min-height:34px;padding:0 12px;border-radius:8px;gap:8px
+}
+#crossing button:is(:hover,:focus-visible){color:var(--gold);background:#202020}
+#crossing svg{width:16px;height:16px}
+#crossing :is(#visit,#fork) kbd{
+  display:grid;place-items:center;flex:none;width:20px;height:22px;
+  border:1px solid currentColor;border-radius:4px;line-height:1
+}
+#crossing #fork{color:var(--gold)}
+#crossing #visit{background:var(--accent);border-color:#1919193d;color:#171a11}
+#crossing #visit:hover{background:#d5ff86}
+#crossing #visit:focus-visible{outline-offset:3px}
+#city:not([data-phase=street]) :is(#fork,#visit){display:none}
+#shop{width:min(412px,calc(100% - 36px));padding:12px 26px 24px}
+#shop[open]{animation:open-door .24s cubic-bezier(.16,1,.3,1)}
+@keyframes open-door{from{transform:translateY(8px);opacity:.36}to{transform:translateY(0);opacity:1}}
+#shop h2{font:400 28px/1.29 Manrope,"Microsoft YaHei",sans-serif;letter-spacing:.01em}
+#shop .cap{border-bottom:1px solid #f3f2e925;padding-bottom:7px;margin-bottom:23px}
+#address{color:var(--gold);font:400 14px/1.5 var(--caption);letter-spacing:.12em}
+#dismiss{height:44px;width:44px;margin-right:-13px}
+#dismiss:hover,#continue:hover{color:var(--gold)}
+#intro{margin-top:13px;font-size:14px}
+.shop-actions{display:flex;justify-content:space-between;align-items:center;margin-top:27px;gap:13px}
+.shop-actions a,.market-light{display:inline-flex;align-items:center;justify-content:center}
+.shop-actions a{border:1px solid rgba(25,25,25,.24);border-radius:8px;transition:transform .14s,background .14s}
+.shop-actions svg{width:16px;height:16px}
+.shop-actions a:active,.market-light:active{transform:translateY(1px) scale(.985)}
+#continue{height:34px;font-size:13px}
+#shop-note{margin-top:19px;font-size:12px;color:#b2b0ab}
+.market-light{color:var(--gold);min-height:44px;font-size:13px;letter-spacing:.05em;padding:0 12px;transition:transform .14s}
+.market-light:hover{color:#fff}
+#instructions #passage{padding:0;margin-top:8px}
+#light{display:flex;width:fit-content;margin:8px auto 0}
+#world.door{cursor:pointer}
+@media(max-width:880px),(pointer:coarse){
+  #crossing button,#continue,.shop-actions .primary{min-height:44px}
+  #crossing{bottom:calc(100% + 12px)}
+  #shop{padding:9px 19px 22px}
+}
+@media(max-height:520px){
+  #crossing{left:auto;right:0;bottom:calc(100% + 8px)}
+}

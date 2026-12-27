@@ -1,0 +1,114 @@
+/* Keep the progress bar, world, titles and engraved surfaces independent.
+   Plain --accent is the legible foreground already used by both HUD layouts. */
+:root[data-ui-accent] :is(#city,#atlas,#exposure,#instructions,#shop,#costumes){
+  --accent:var(--bf-accent-text)
+}
+:root[data-ui-accent] #shop[data-layout=folio]{
+  --accent:var(--bf-accent-on-light)
+}
+:root[data-ui-accent] #shop[data-layout=folio] #dismiss:focus-visible{
+  outline-color:var(--bf-accent-on-light)
+}
+
+/* A filled key uses the selected swatch itself. Keep secondary buttons
+   (notably the ordinary lift control) in their existing neutral states. */
+:root[data-ui-accent] :is(
+  #city #travel #visit,#transport-now,#shop #enter,
+  #city[data-phase=street] #rejoin,#costumes .primary
+){
+  background-color:var(--bf-accent);
+  color:var(--bf-accent-ink)
+}
+:root[data-ui-accent] :is(
+  #city #travel #visit,#transport-now,#shop #enter,
+  #city[data-phase=street] #rejoin,#costumes .primary
+):hover{background-color:var(--bf-accent-hover)}
+:root[data-ui-accent] #shop #enter:focus-visible{outline-color:var(--bf-accent-ink)}
+:root[data-ui-accent] :is(#city #travel #walk-pad,#workshop-visitor) button[data-pressed]{
+  background-color:var(--bf-accent);
+  color:var(--bf-accent-ink);
+  border-color:var(--bf-accent-ink)
+}
+:root[data-ui-accent] #exposure .setting[aria-checked=true] i{
+  background-color:var(--bf-accent);
+  box-shadow:inset 0 0 0 1px rgb(240 240 240 / 25%)
+}
+:root[data-ui-accent] #exposure .setting[aria-checked=true] i::before{
+  background:var(--bf-accent-ink)
+}
+:root[data-ui-accent] #costumes .wc-roles::before,
+:root[data-ui-accent] #costumes .wc-sample[aria-pressed=true] small{
+  background:var(--bf-accent);color:var(--bf-accent-ink)
+}
+:root[data-ui-accent] #costumes .wc-roles button[aria-pressed=true]{
+  color:var(--bf-accent-ink);outline-color:var(--bf-accent-ink)
+}
+:root[data-ui-accent] #costumes .wc-sample[aria-pressed=true] span::after{
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bf-accent-text) 37%,transparent)
+}
+
+/* A single settings row. The labels keep the same two type sizes and
+   right-hand action column as quality, motion controls and the mini-map. */
+#theme-setting{
+  --key:34px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto var(--key);
+  grid-template-areas:"copy swatches reset";
+  align-items:center;column-gap:12px;
+  padding:12px 0;border-block:1px solid var(--hair);line-height:1.4
+}
+#theme-setting .theme-copy{grid-area:copy;min-width:0}
+#theme-caption [lang=en],#theme-value [lang=en]{
+  display:inline;margin-left:8px;color:inherit;letter-spacing:0
+}
+#theme-caption{font-weight:500}
+#theme-setting #theme-value{color:var(--bf-accent-text,var(--accent))}
+#theme-swatches{
+  grid-area:swatches;display:grid;grid-template-columns:repeat(4,var(--key));
+  grid-auto-rows:var(--key)
+}
+#theme-swatches label,#theme-reset{
+  display:grid;place-items:center;position:relative;
+  width:var(--key);height:var(--key);border-radius:8px;
+  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  transition:background-color 140ms var(--pace),transform 140ms var(--pace)
+}
+#theme-reset{grid-area:reset}
+#theme-swatches input{
+  margin:0;position:absolute;inset:0;width:100%;height:100%;
+  opacity:0;cursor:pointer;touch-action:manipulation
+}
+#theme-swatches span{
+  display:block;width:18px;height:18px;
+  background:var(--swatch);border:1px solid rgb(240 240 240 / 58%);
+  border-radius:50%;pointer-events:none;
+  outline:1px solid transparent;outline-offset:3px;
+  transition:outline-color 140ms var(--pace)
+}
+#theme-swatches input:checked+span{outline-color:var(--ivory)}
+#theme-swatches label:has(:focus-visible),#theme-reset:focus-visible{
+  outline:2px solid var(--bf-accent-text,var(--accent));outline-offset:-2px
+}
+#theme-swatches label:active{transform:translateY(1px) scale(.985)}
+@media (hover:hover){
+  #theme-swatches label:hover,#theme-reset:hover{background-color:rgb(255 255 255 / 7%)}
+  #theme-reset:hover{color:var(--accent)}
+}
+@media (max-width:880px),(pointer:coarse){
+  #theme-setting{--key:44px;column-gap:8px;font-size:13px}
+  #theme-caption [lang=en],#theme-value [lang=en]{display:block;margin:0}
+}
+@media (max-width:390px){
+  #theme-setting{
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"copy reset" "copy swatches"
+  }
+  #theme-reset{justify-self:end}
+  #theme-setting .theme-copy{align-self:start;padding-top:8px}
+}
+@media (prefers-reduced-motion:reduce){
+  #theme-swatches label,#theme-swatches span,#theme-reset{transition:none}
+}
+@media (forced-colors:active){
+  #theme-swatches span{forced-color-adjust:none}
+  #theme-swatches input:checked+span{outline-color:CanvasText}
+}

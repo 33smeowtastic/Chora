@@ -1,0 +1,44 @@
+/* While the party crosses the threshold the camera is occupied.
+   At the table use one pair of controls, in the same order at all sizes. */
+#city[data-instrument][data-phase=street] #travel{
+  position:fixed; display:flex; flex-flow:row nowrap; align-items:stretch;
+  justify-content:flex-end; left:var(--bf-chrome-left);right:var(--bf-chrome-right);
+  bottom:calc(var(--bf-chrome-bottom) + 52px); height:auto;
+  margin:0; padding:0; gap:8px; width:auto; pointer-events:none
+}
+#city[data-instrument][data-phase=street] #travel :is(#transport,#crossing,#street-actions){
+  display:contents
+}
+#city[data-instrument][data-phase=street] #travel :is(.switcher,.inscription,#visit,#pace,#tray,#walk-pad,#auto,#map,#ride,#scale,#choices),
+#city[data-instrument][data-phase=street]:not([data-at-table]) #travel :is(#folio-notes,#view){
+  display:none!important
+}
+#city[data-instrument][data-phase=street][data-at-table] #travel #crossing #street-actions #folio-notes,
+#city[data-instrument][data-phase=street][data-at-table] #travel #transport #view{
+  display:inline-flex;position:static;inset:auto;align-items:center;justify-content:center;
+  font-size:calc(14px * var(--ui-scale,1));line-height:1.25; padding:7px 14px; margin:0;
+  height:auto;min-height:44px;min-width:0;width:auto;gap:8px;pointer-events:auto;
+  text-wrap:balance; animation:desk-settle .23s var(--pace) both
+}
+#city[data-instrument][data-phase=street] #travel #crossing #street-actions #folio-notes{
+  background:var(--accent);border:1px solid transparent;color:#141414
+}
+#city[data-instrument][data-phase=street] #travel #crossing #street-actions #folio-notes:is(:hover,:focus-visible){
+  background:var(--ivory)
+}
+#city[data-instrument] #travel #folio-notes kbd{color:inherit;border-color:currentColor}
+#city[data-instrument][data-phase=street] #travel :is(#view,#folio-notes) .duo{font:inherit}
+#city[data-instrument] #travel #view svg{transform:rotate(180deg)}
+#city[data-instrument] #world{cursor:default}
+#city[data-instrument] #world.door{cursor:pointer}
+@keyframes desk-settle{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:520px),(pointer:coarse) {
+  #city[data-instrument][data-phase=street] #travel :is(#folio-notes kbd,#view svg){display:none}
+  #city[data-instrument][data-phase=street][data-at-table] #travel #crossing #street-actions #folio-notes,
+  #city[data-instrument][data-phase=street][data-at-table] #travel #transport #view{
+    font-size:calc(13px * var(--ui-scale,1)); padding-inline:9px; white-space:normal
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #city[data-instrument] #travel :is(#folio-notes,#view){animation:none!important}
+}

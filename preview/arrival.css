@@ -1,0 +1,49 @@
+/* The same title and mark stay in place while the scene opens. */
+#load{overflow-y:auto;scrollbar-width:thin;place-items:safe center}
+#load>div{padding:32px 0;max-width:calc(100vw - 32px)}
+html:lang(en) #arrival-language [lang=en],html:not(:lang(en)) #arrival-language [lang=zh-CN]{display:none}
+#load #arrival-language{position:absolute;right:var(--bf-chrome-right);top:var(--bf-chrome-top);
+  min-height:44px;min-width:44px;font:500 13px/44px var(--letters);color:var(--ivory)}
+#arrival-quality,#arrival-progress{width:min(270px,78vw);margin:0 auto}
+#arrival-progress{padding-top:16px}
+#arrival-quality{padding:22px 0 12px}
+#load .grades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#load .grades>:is(button,a){display:flex;align-items:center;justify-content:center;
+  padding:0;margin:0;width:100%;text-decoration:none;border:1px solid #505050;background:#191919;height:34px;color:var(--ivory);
+  border-radius:8px;font:500 14px/1.2 var(--letters);transition:background-color .14s var(--pace),border-color .14s var(--pace),transform .14s var(--pace)}
+#load .grades .primary-choice{background:var(--bf-accent,#BFF55C);color:var(--bf-accent-ink,#171a11);border-color:transparent}
+#load .line{width:100%;margin:8px auto 12px}
+#load .line #bar{background:#bff55c}
+#load .arrival-reading{display:flex;justify-content:space-between;align-items:center;color:#bcbcbc;font-size:12px}
+#load #percent{color:#f0f0f0}
+#load #issue:empty{display:none}
+#load .grades>[hidden]~#light{grid-column:2}
+#load .grades>:active,#filmback>a:active{transform:translateY(1px) scale(.985)}
+#exposure #filmback{grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+#exposure #filmback :is(a,button){min-width:0;padding-inline:2px}
+#exposure #filmback #simple{display:flex;align-items:center;justify-content:center;
+  height:auto;margin:0;font:inherit;font-size:13px;letter-spacing:0;
+  text-decoration:none;color:var(--annotation);border-radius:4px;transition:background-color .14s var(--pace),color .14s var(--pace),transform .14s var(--pace)}
+:root[data-large-text] #exposure #filmback #simple{font-size:calc(13px * var(--ui-scale))}
+#exposure .cap #help{margin-left:auto}
+#notice a{pointer-events:auto;display:flex;min-height:44px;align-items:center;justify-content:center;
+  color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+#exposure .sound-level+.setting{border-top:1px solid var(--hair)}
+@media (hover:hover){
+  #load .grades>:not(.primary-choice):hover{background:#262626;border-color:#8c8c8c}
+  #load .grades .primary-choice:hover{background:var(--bf-accent-hover,#cef889)}
+  #exposure #filmback #simple:hover{color:var(--ivory);background:rgb(255 255 255 / 5%)}
+  #load #arrival-language:hover{color:var(--bf-accent,#bff55c)}
+}
+@media (pointer:coarse),(max-width:880px){
+  #load .grades>:is(button,a){height:44px}
+}
+@media (max-height:400px){
+  #load>div{padding-block:8px}
+  #load #mark svg{height:44px;margin-bottom:8px}
+  #arrival-quality{padding:10px 0 0}
+  #arrival-progress{padding-top:4px}
+}
+@media (prefers-reduced-motion:reduce){
+  #load .grades>:is(button,a),#exposure #filmback #simple,#load #bar{transition:none}
+}

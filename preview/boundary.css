@@ -1,0 +1,93 @@
+/* Water-facing titles belong to the lens, including with the HUD hidden. */
+#boundary{
+  --night:0;--fire:0;--cover:0;background-color:rgba(3,2,5,var(--well-ink,0));
+  position:fixed;inset:0;z-index:6;overflow:hidden;pointer-events:none;
+  isolation:isolate;user-select:none;
+}
+#boundary .dusk,#boundary .aureole,#boundary .aureole::before{content:'';position:absolute;inset:0;background:#020206;opacity:var(--veil,0)}
+#boundary .dusk::after{content:'';position:absolute;inset:0;background:#020206;opacity:var(--veil,0)}
+#exit-watch{
+  z-index:5;
+  position:absolute;right:max(var(--bf-gutter),env(safe-area-inset-right,0px));top:max(18px,env(safe-area-inset-top,0px));
+  pointer-events:auto;min-width:44px;height:44px;color:#f3f2e9;border:1px solid #f3f2e949;
+  background:#111214a8;border-radius:8px;opacity:.76;
+}
+#exit-watch.subtle:not(:hover,:focus-visible){opacity:0}
+#exit-watch:is(:hover,:focus-visible){opacity:1}
+#boundary .eclipse{position:absolute;inset:0;z-index:3}
+#boundary .dusk{
+  background:radial-gradient(ellipse 74% 77% at 50% 48%,#08091070 1%,#03040cba 51%,#010105f9 87%);
+  opacity:var(--night);
+}
+#boundary .aureole{
+  background:radial-gradient(ellipse 68% 70% at 50% 48%,transparent 34%,#69141536 70%,#b51216a8 94%,#dd241a 120%);
+  opacity:var(--fire);
+}
+#boundary .eclipse{opacity:var(--cover);background:#000}
+#city.seized ~ #boundary .eclipse{will-change:opacity}
+#city:not(.seized):has(~ #boundary:not([hidden])) :is(.chrome,#restore){
+  z-index:7;
+}
+#city:not(.cleared,.seized):has(~ #boundary:not([hidden])) .chrome{
+  background:none;opacity:.84;
+}
+#city.seized .chrome,#city.seized #restore{visibility:hidden;transition:none}
+#city.seized #world{cursor:none}
+#boundary #edict{
+  z-index:4;
+  position:absolute;text-align:center;left:50%;transform:translate(-50%,-50%);color:#fff7e6;
+}
+#edict{
+  top:50%;width:calc(100vw - 2 * max(var(--bf-gutter),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)));
+  letter-spacing:.064em;font-weight:500;font-size:clamp(16px,min(1.42vw,2.66vh),36px);line-height:1.68;
+  text-shadow:0 1px 4px #000,0 1px 14px #000,0 1px 32px #000;white-space:normal;text-wrap:balance;
+}
+#edict:not(:empty)::before{
+  content:'';position:absolute;inset:-115% -2%;z-index:-1;
+  background:radial-gradient(ellipse 52% 48%,#010205df 1%,#01020587 61%,#0000 100%);
+}
+#edict strong,#edict span,#edict .ordinal{display:inline-block;font-weight:inherit;white-space:nowrap}
+#edict .ordinal{font:400 1.02em/1 'DM Mono',monospace;font-variant-numeric:tabular-nums;color:#ffe4d1;letter-spacing:.04em}
+#boundary[data-step="3"] #edict{color:#ffded4}
+#edict .ordinal[aria-label]{color:#f8af95bf;text-shadow:0 0 .29em #ff623e,0 0 .58em #a41e0c}
+#edict small[lang]{
+  margin:.52em auto 0;display:block;max-width:min(52em,93%);color:#f0e5d9;
+  font:500 max(12px,.645em)/1.45 Manrope,sans-serif;letter-spacing:.031em;text-wrap:balance;
+}
+@media(max-width:840px){
+  #edict{font-size:clamp(16px,4.12vw,18px);line-height:1.8;letter-spacing:.044em}
+}
+@media(max-width:620px) and (orientation:portrait){
+  #edict span{display:block}
+  #edict:not(:empty)::before{inset:-52% -28%}
+}
+@media(max-height:460px) and (orientation:landscape){
+  #edict{font-size:15px}
+  #edict:not(:empty)::before{inset:-59% -12%}
+}
+#boundary #edict:not(:empty)::before{top:50%;bottom:auto;height:clamp(183px,54vh,471px);transform:translateY(-50%)}
+#boundary #edict>span,#boundary #edict>small{opacity:var(--line,1)}
+
+#first-light[data-deep=yes] .motto-en{font-family:"Manrope Clarity",Manrope,sans-serif;font-weight:700;font-synthesis:none}
+#first-light .title-gate [data-echo]{position:relative}
+#first-light .title-gate [data-echo]::before,#first-light .title-gate [data-echo]::after{
+  position:absolute;content:attr(data-echo);left:0;top:0;white-space:nowrap;
+  opacity:var(--fracture);pointer-events:none;text-shadow:none;
+}
+#first-light .title-gate [data-echo]::before{
+  clip-path:polygon(0 12%,100% 12%,100% 35%,0 35%,0 62%,100% 62%,100% 71%,0 71%);
+  transform:translateX(var(--fault-a));color:#b1d9ce;
+}
+#first-light .title-gate [data-echo]::after{
+  clip-path:polygon(0 34%,100% 34%,100% 55%,0 55%,0 78%,100% 78%,100% 91%,0 91%);
+  transform:translateX(var(--fault-b));color:#dfbd7b;
+}
+
+/* Keep the opening's lockup, point sizes and centre throughout. Only the
+   interrupted reading takes this ink. The common eclipse covers it. */
+#first-light[data-deep=yes] .title-gate > :is(i,span){color:#ff463c}
+#first-light[data-deep=yes] :is(.motto,.motto-en){color:#ff7868}
+#first-light[data-deep=yes] .needle{background:#ed3d33}
+#first-light.opening[data-deep=yes] .initials::before{
+ background:radial-gradient(ellipse closest-side,#100406e8 0%,#120608bc 41%,#0d040660 67%,transparent);
+}

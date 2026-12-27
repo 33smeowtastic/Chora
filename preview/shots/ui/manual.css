@@ -1,0 +1,137 @@
+/* Keep the heading, live hint, tabs and return link fixed. Only the page
+   of instructions scrolls on compact screens. Six rows fit in 1280 × 720. */
+#instructions{
+  --pad:clamp(12px,2vh,20px);--key:112px;
+  width:min(840px,calc(100vw - 32px));height:min(660px,calc(100dvh - 72px));
+  overflow:hidden;padding-bottom:8px;
+  grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  opacity:0;transform:translateY(12px);
+  transition:opacity 160ms var(--pace),transform 180ms var(--pace),
+             display 180ms allow-discrete,overlay 180ms allow-discrete
+}
+#instructions[open]{display:grid;opacity:1;transform:none;transition-duration:240ms}
+#instructions::backdrop{
+  background:#090909a6;opacity:0;
+  transition:opacity 180ms var(--pace),display 180ms allow-discrete,overlay 180ms allow-discrete
+}
+#instructions[open]::backdrop{opacity:1;transition-duration:240ms}
+#instructions:not([open]),#instructions:not([open])::backdrop{pointer-events:none}
+@starting-style{
+  #instructions[open]{opacity:0;transform:translateY(20px)}
+  #instructions[open]::backdrop{opacity:0}
+}
+#instructions .cap{position:static;margin:0;padding:10px 0}
+#instructions #close{margin-right:-8px}
+#instructions dl{margin:0}
+#instructions dl div{
+  display:grid;grid-template-columns:var(--key) minmax(0,1fr);
+  align-items:center;gap:16px;padding:6px 0
+}
+#instructions dt,#instructions dd{
+  font:400 14px/1.65 var(--letters);color:var(--ivory);letter-spacing:0
+}
+#instructions dt{letter-spacing:.05em;color:var(--gold)}
+#instructions dt [lang=en]{color:inherit;letter-spacing:0}
+#instructions dd [lang=en]{font-size:13px;line-height:1.45;letter-spacing:0;text-wrap:pretty}
+#instructions .duo>[lang=en]{margin-top:2px}
+#instructions .here{border-top:0;padding:var(--pad) 0}
+#instructions #passage{margin:0;justify-self:start}
+#instructions #passage .duo{display:flex;align-items:baseline;gap:8px}
+
+.guide-tabs{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;
+  border-radius:100px;background:#262626;padding:4px;margin-bottom:8px
+}
+.guide-tabs::before{
+  content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px) / 3);
+  border-radius:100px;background:var(--bf-accent,#bff55c);
+  transform:translateX(calc(var(--slot,0) * 100%));transition:transform 160ms var(--pace)
+}
+#instructions .guide-tabs button{
+  position:relative;border-radius:100px;min-height:46px;line-height:1.35;font-size:14px;
+  transition:color 140ms var(--pace),transform 140ms var(--pace)
+}
+#instructions .guide-tabs button:focus-visible{outline-offset:-3px}
+#instructions .guide-tabs button[aria-selected=true]{
+  color:var(--bf-accent-ink,#171a11);font-weight:600;outline-color:currentColor
+}
+#instructions .guide-tabs button[aria-selected=true] [lang=en]{color:inherit}
+#instructions .guide-tabs button[aria-selected=false]:hover{color:var(--gold)}
+/* The ink follows the moving highlight, including a two-tab Home jump.
+   The middle fifth of the strip is the width of exactly one tab. */
+@supports (background-clip:text){
+  @media (forced-colors:none){
+    #instructions .guide-tabs button{--position:0;--outside:var(--ivory,#eee);padding-inline:0;font-weight:600}
+    #instructions .guide-tabs button:nth-child(2){--position:1}
+    #instructions .guide-tabs button:nth-child(3){--position:2}
+    #instructions .guide-tabs button[aria-selected=false]:hover{--outside:var(--gold)}
+    #instructions .guide-tabs button .duo{
+      display:block;width:100%;color:transparent;
+      background:linear-gradient(90deg,var(--outside) 40%,var(--bf-accent-ink,#171a11) 40% 60%,var(--outside) 60%) no-repeat;
+      background-clip:text;background-size:500% 100%;
+      background-position-x:calc((2 + var(--position) - var(--slot,0)) * 25%);
+      transition:background-position-x 160ms var(--pace)
+    }
+    #instructions .guide-tabs button .duo [lang=en]{color:inherit}
+  }
+}
+.guide-pages{display:grid;min-height:0;grid-template-rows:minmax(0,1fr);border-bottom:1px solid var(--hair)}
+.guide-pages section{
+  grid-area:1/1;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;
+  scrollbar-color:#989898 transparent;scrollbar-width:thin;outline-offset:-2px;
+  transition:transform 160ms var(--pace),opacity 115ms var(--pace)
+}
+.guide-pages section[inert]{visibility:hidden;opacity:.72;transform:translateY(4px);pointer-events:none;transition:none}
+.guide-pages dl{display:grid;min-height:100%}
+#instructions .guide-pages dl div:first-child{border:0}
+
+/* At the orrery the information card and the real destination remain
+   separate. On the way into and out of the room the card key is absent. */
+#crossing #folio-notes kbd{
+  display:grid;place-items:center;flex:none;width:20px;height:22px;
+  border:1px solid currentColor;border-radius:4px
+}
+#crossing #folio-notes{transition:color 140ms var(--pace),background-color 140ms var(--pace),transform 140ms var(--pace)}
+#crossing #folio-notes .duo{white-space:nowrap}
+@media (max-width:1110px),(pointer:coarse){
+  #city[data-instrument] #crossing #folio-notes{min-height:44px;min-width:44px;padding-inline:8px}
+  #crossing #folio-notes kbd{display:none}
+}
+@media (max-width:760px),(max-height:670px){
+  #instructions{height:calc(100dvh - 32px);--pad:8px;--key:100px;--edge:16px}
+  #instructions .cap{padding-block:4px}
+  #instructions .cap h2{font-size:20px}
+  #instructions dl div{gap:12px;padding-block:4px}
+  #instructions dt,#instructions dd{font-size:13px}
+  #instructions dd [lang=en]{font-size:12px}
+}
+@media (max-width:580px){
+  #instructions{--key:24%}
+  #instructions dl div{gap:8px}
+  #instructions dt [lang=en]{overflow-wrap:anywhere}
+  #instructions dl div:not(.here){align-items:baseline;padding-block:10px}
+  #instructions .guide-tabs button{font-size:13px}
+  #instructions .guide-tabs button [lang=en]{font-size:11px;letter-spacing:0}
+}
+@media (max-height:540px){
+  #instructions{padding-bottom:0}
+  #instructions .cap .duo{display:flex;align-items:baseline;gap:8px}
+  #instructions .guide-tabs{margin-bottom:0}
+  #instructions .guide-tabs button .duo{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;justify-content:center}
+}
+@media (max-height:390px){
+  #instructions{max-height:calc(100dvh - 16px);height:calc(100dvh - 16px)}
+  #instructions #passage{position:absolute;right:76px;top:4px}
+}
+@media (max-height:390px) and (max-width:480px){
+  #instructions .cap .duo [lang=en],#instructions #passage .duo [lang=en]{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #instructions,#instructions::backdrop,#instructions *,#instructions .guide-tabs::before,
+  #city #crossing #folio-notes{transition:none!important}
+}
+#city:has(#motion[aria-pressed=true]) ~ #instructions,
+#city:has(#motion[aria-pressed=true]) ~ #instructions::backdrop,
+#city:has(#motion[aria-pressed=true]) ~ #instructions *,
+#city:has(#motion[aria-pressed=true]) ~ #instructions .guide-tabs::before,
+#city:has(#motion[aria-pressed=true]) #crossing #folio-notes{transition:none!important}

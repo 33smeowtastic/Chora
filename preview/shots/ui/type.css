@@ -1,0 +1,9 @@
+
+
+
+#shop,#leaf{
+  --printer:"Stalls Noto Serif SC","Noto Serif SC",var(--caption);
+  --labels:Manrope,"Stalls Noto Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --number:"DM Mono","Cascadia Mono",Consolas,monospace;
+  font-family:var(--labels);
+}

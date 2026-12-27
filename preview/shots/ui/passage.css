@@ -1,0 +1,201 @@
+/* The map has one home in every street view. North is the projected
+   -Z axis of the survey. The small arrow does not follow the lens. */
+#city #locator[hidden],#city #ride[hidden],#city #map[hidden],#route-switch[hidden]{display:none!important}
+#thumbnail::after{display:none}
+.survey .north{pointer-events:none}
+.survey .north circle{fill:#141414;stroke:var(--gold);stroke-width:1.5}
+.survey .north text{text-anchor:middle;font:600 17px/1 var(--letters);fill:var(--ivory)}
+.survey .north path{fill:var(--gold)}
+:root[lang=en] .letter .map-cn,:root:not([lang=en]) .letter .map-en{display:none}
+#destinations{
+  scroll-padding-block:16px;
+  mask-image:linear-gradient(180deg,var(--fade-top,#000),#000 20px,#000 calc(100% - 25px),var(--fade-bottom,#000))
+}
+#destinations[data-more-above]{--fade-top:transparent}
+#destinations[data-more-below]{--fade-bottom:transparent}
+#where .journeys{display:flex;gap:8px;flex:none;align-items:stretch}
+#where .journeys button{min-height:44px;padding:0 14px;font-size:14px;line-height:1.25}
+#along-rail{background:#191919;border:1px solid var(--hair);border-radius:8px;color:var(--ivory)}
+#along-rail:hover,#along-rail:focus-visible{border-color:var(--gold);color:var(--gold)}
+#exposure #route-switch .segment{display:flex}
+#exposure #route-switch .segment button{min-height:44px}
+@media(max-width:600px){
+  #atlas #where{display:grid;grid-template-columns:1fr;gap:8px}
+  #atlas #where .journeys button{flex:1;min-width:0}
+  #atlas #where #pin-note{display:none}
+  #atlas #where #pin-name [lang]{margin-left:0}
+}
+@media(max-height:470px){
+  #atlas #where #pin-note{display:none}
+  #atlas #where .journeys button{padding-inline:10px}
+}
+
+/* Single lower rail. Keep the store interaction and the current stop
+   available without opening the secondary camera controls. */
+#city{--step:44px;--dock-gap:8px;--stick-exit:160ms}
+#city #tray,#city #pace,#city #stick{display:none}
+#city:is([data-phase=street],[data-phase=approach]):not([data-flight=true],[data-instrument]) #travel{
+  display:flex;flex-flow:row nowrap;align-items:flex-end;justify-content:flex-end;
+  height:var(--step);gap:var(--dock-gap);margin:0;padding:0;pointer-events:none;
+  bottom:calc(var(--bf-chrome-bottom) + 52px)
+}
+#city:is([data-phase=street],[data-phase=approach]):not([data-flight=true],[data-instrument]) #travel :is(#transport,#crossing){
+  display:contents;position:static;width:auto
+}
+#city:is([data-phase=street],[data-phase=approach]):not([data-flight=true],[data-instrument]) #travel .inscription{display:none}
+#city #travel :is(button,.pop){pointer-events:auto}
+#city:is([data-phase=street],[data-phase=approach]):not([data-flight=true],[data-instrument]) #travel #pace{
+  display:flex;position:fixed;left:var(--bf-chrome-left);bottom:calc(var(--bf-chrome-bottom) + 52px);touch-action:none;transition:opacity .16s var(--pace) var(--pace-delay,0s)
+}
+#city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #tray{display:flex;order:8}
+#city #travel :is(#pace,#tray){
+  width:var(--step);min-width:var(--step);height:var(--step);
+  border-radius:50%;background:rgb(20 20 20 / 76%);border:1px solid var(--hair);
+  padding:0;color:var(--ivory);justify-content:center;align-items:center
+}
+#city #travel :is(#pace,#tray) svg{
+  width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;
+  stroke-linecap:round;stroke-linejoin:round;transition:transform .22s var(--pace)
+}
+#city #travel :is(#pace,#tray):is(:hover,:focus-visible,[aria-expanded=true]){color:var(--accent);border-color:var(--accent)}
+#city[data-tray] #travel #tray svg{transform:rotate(180deg)}
+#city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #crossing .switcher{order:1;position:static}
+#city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #crossing #street-actions{
+  position:static;inset:auto;width:auto;order:4;flex:none;gap:4px;align-items:flex-end
+}
+#city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #crossing #street-actions #visit{
+  width:auto;min-height:var(--step);line-height:1.25;max-width:min(52vw,248px);padding:5px 13px
+}
+#city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #transport :is(#auto,#view,#ride,#map),
+#city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #crossing #mode{
+  position:static;inset:auto;flex:none;order:2;width:auto;min-width:var(--step);
+  padding-inline:10px;height:var(--step);gap:6px;align-items:center
+}
+#city:is([data-phase=street],[data-phase=approach]) #travel #transport #ride{order:5;min-height:var(--step)}
+#city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #transport #auto[data-icon=pause]{border-color:var(--gold);color:var(--gold)}
+/* During route guidance the lift key already cancels the journey. */
+#city[data-phase=street] #travel #transport:has(#ride[aria-keyshortcuts="R L"]:not([hidden])) #auto[data-icon=pause]{
+  display:none;transition:none
+}
+/* Keep the controls rendered through the exit tween. Native CSS reverses
+   the current position on a second tap without scheduling a second animation. */
+#city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel :is(#transport :is(#view,#auto,#map),#crossing .switcher,#street-actions #visit[data-hands]):not([hidden]){
+  transition:opacity .18s var(--pace),translate .22s var(--pace),display .22s allow-discrete,
+             color .14s,transform .14s var(--pace),background-color .14s,border-color .14s
+}
+#city[data-phase=street]:not([data-flight=true],[data-instrument],[data-tray]) #travel #crossing .switcher,
+#city[data-phase=street]:not([data-flight=true],[data-instrument],[data-tray]) #travel #crossing #street-actions #visit[data-hands],
+#city[data-phase=street]:not([data-flight=true],[data-instrument],[data-tray]) #travel #transport :is(#view,#auto:not([data-icon=pause]),#map){
+  display:none;opacity:0;translate:0 10px;pointer-events:none
+}
+@starting-style{
+  #city[data-phase=street][data-tray]:not([data-flight=true],[data-instrument]) #travel :is(#transport :is(#view,#auto:not([data-icon=pause]),#map),#crossing .switcher,#street-actions #visit[data-hands]){
+    opacity:0;translate:0 10px
+  }
+}
+#city[data-phase=street]:not([data-flight=true],[data-instrument],[data-tray]) #travel #crossing .switcher button{pointer-events:none}
+
+#city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #crossing .pop{
+  position:absolute;inset:auto 0 calc(100% + 10px) auto;max-width:100%;
+  max-height:calc(100dvh - 184px - var(--bf-chrome-bottom) - var(--bf-chrome-top));z-index:8
+}
+#city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #crossing #scale{
+  position:fixed;inset:calc(var(--bf-chrome-top) + 60px) auto auto var(--bf-chrome-left);width:auto;min-height:44px
+}
+#city:is([data-phase=street],[data-phase=approach]):not([data-flight=true],[data-instrument]) #travel #transport #walk-pad{
+  position:fixed;inset:auto auto calc(var(--bf-chrome-bottom) + 52px) var(--bf-chrome-left);display:grid;
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease,visibility 0s .14s
+}
+#city:is([data-phase=street],[data-phase=approach])[data-arrows]:not([data-flight=true],[data-instrument]) #travel:not([data-popup]) #transport #walk-pad{
+  opacity:1;visibility:visible;transition-delay:0s;pointer-events:auto
+}
+#city:is([data-arrows],[data-thumbing]) #travel #pace,#city #travel[data-popup] #pace{visibility:hidden;opacity:0;pointer-events:none}
+#city[data-phase=approach] #travel #crossing>*{display:none}
+#city[data-phase=approach] #travel #walk-pad{--walk-w:44px;--walk-h:44px}
+#city[data-phase=approach] #travel #walk-pad .walk-center{display:flex}
+/* The stick and the collapsed button share the bottom-left footprint.
+   On release the button is already tappable. Only its ink waits until
+   the old disc has faded, including a station-to-street input reset. */
+#city:not([data-thumbing],[data-arrows]) #travel:not([data-popup]) #pace[data-stick-return]{
+  --pace-delay:var(--stick-exit)
+}
+#city #stick{
+  display:grid;place-items:center;position:fixed;z-index:4;width:var(--diameter,108px);height:var(--diameter,108px);
+  border-radius:50%;border:1px solid #fff7;background:#14141445;box-shadow:inset 0 0 0 4px #14141430;
+  transform:translate(-50%,-50%) scale(.88);opacity:0;pointer-events:none;
+  transition:opacity var(--stick-exit) ease,transform var(--stick-exit) var(--pace)
+}
+#city #stick i{
+  width:36px;height:36px;border:1px solid var(--accent);border-radius:50%;
+  background:#141414bd;transform:translate(var(--x,0px),var(--y,0px));
+  box-shadow:inset 0 0 0 10px #141414bd,inset 0 0 0 22px var(--accent)
+}
+@media(max-width:420px){
+  #city #stick i{width:32px;height:32px}
+}
+#city[data-thumbing] #stick{opacity:1;transform:translate(-50%,-50%);transition-duration:.075s}
+@media(min-width:881px) and (pointer:fine){
+  #city #ride[aria-keyshortcuts="R L"] .ride-r,
+  #city[data-approach] #ride[aria-keyshortcuts="E"] .ride-e{
+    display:grid;place-items:center;flex:none;width:20px;height:22px;border:1px solid currentColor;border-radius:4px;line-height:1
+  }
+  #city #ride[aria-keyshortcuts="R L"] [data-icon],
+  #city[data-approach] #ride[aria-keyshortcuts="E"] [data-icon]{display:none}
+}
+@media(max-width:880px),(max-height:560px),(pointer:coarse){
+  #city{--dock-gap:6px}
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #crossing #street-actions,
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #transport #ride{
+    position:absolute;right:calc(var(--step) + var(--dock-gap));bottom:0;left:auto;
+    transition:translate .22s var(--pace),transform .14s var(--pace),color .14s,background-color .14s
+  }
+  #city[data-phase=street]:is([data-tray],:has(#auto[data-icon=pause])):not([data-flight=true],[data-instrument]) #travel #crossing #street-actions,
+  #city[data-phase=street]:is([data-tray],:has(#auto[data-icon=pause])):not([data-flight=true],[data-instrument]) #travel #transport #ride:not([aria-keyshortcuts="R L"]){
+    translate:calc(var(--step) + var(--dock-gap)) -52px
+  }
+  #city[data-phase=street][data-tray] #travel #transport #ride[aria-keyshortcuts="R L"]{
+    width:64px;translate:calc(var(--step) + var(--dock-gap)) -52px
+  }
+  #city[data-phase=street][data-tray] #travel:has(#ride[aria-keyshortcuts="R L"]:not([hidden])) #crossing #street-actions{
+    translate:calc(var(--step) + var(--dock-gap) - 72px) -52px
+  }
+  #city[data-phase=street][data-tray]:not([data-flight=true],[data-instrument]) #travel[data-popup] #transport #ride,
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel[data-popup] #street-actions{display:none}
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #crossing #mode :is(#take,[data-icon=chevron]){display:none}
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #crossing #mode,
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #transport :is(#auto,#view,#map){
+    width:var(--step);padding:0;justify-content:center
+  }
+  #city #travel #walk-pad{--walk-w:44px;--walk-h:44px}
+  #city:is([data-phase=street],[data-phase=approach]) #travel #transport #ride{min-width:56px}
+}
+@media(max-width:520px){
+  #city{--dock-gap:4px}
+  #city #locator #locate-name{max-width:100%;text-wrap:balance;overflow-wrap:anywhere}
+  #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #crossing #street-actions #visit{font-size:13px;padding:5px 8px}
+  /* Reserve the complete left pad at a shop doorway, even when a long
+     translated name appears after the walking finger has already landed. */
+  #city[data-phase=street]:is([data-arrows],[data-thumbing]):not([data-flight=true],[data-instrument]) #travel #crossing #street-actions{
+    translate:calc(var(--step) + var(--dock-gap)) -52px
+  }
+  #city[data-phase=street]:is([data-arrows],[data-thumbing]):not([data-flight=true],[data-instrument]) #travel #crossing #street-actions #visit{
+    max-width:min(52vw,calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right) - 148px))
+  }
+}
+/* The button is visibility:hidden while dragging. Reset its alpha there
+   so even a very short flick cannot resume a partly visible icon. */
+#city[data-thumbing] #travel #pace,
+#city:has(#motion[aria-pressed=true]) #stick,
+#city:has(#motion[aria-pressed=true]) #travel #pace{transition:none!important}
+@media(prefers-reduced-motion:reduce){#city #travel :is(#pace,#tray) svg,#city #travel #pace,#city #stick,#city #travel #walk-pad{transition:none!important}}
+
+/* The shuttle owns the ride across the gap. The next landing restores
+   the same pad, including the entrance to the lift at the far gate. */
+#city[data-phase=approach][data-approach=tram] #travel :is(#pace,#walk-pad){
+  visibility:hidden;opacity:0;pointer-events:none
+}
+#city[data-phase=approach] #travel #ride:not([hidden]){display:flex;align-items:center}
+#city:has(#motion[aria-pressed=true]) #travel :is(#view,#auto,#map,#tray svg,.switcher,#visit,#ride,#street-actions,.homeward,.flight-tray svg){transition:none!important}
+@media(prefers-reduced-motion:reduce){
+  #city #travel :is(#view,#auto,#map,.switcher,#visit,#ride,#street-actions){transition:none!important}
+}

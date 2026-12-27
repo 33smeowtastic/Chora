@@ -1,0 +1,172 @@
+/* Bearings and the map are generated from one survey. */
+#locator{
+  position:absolute;top:calc(var(--bf-chrome-top) + 60px);right:var(--bf-chrome-right);
+  flex-direction:column;gap:8px;width:clamp(112px,9vw,144px);transition:opacity .22s var(--pace)
+}
+#city:not([data-phase=street]) #locator,#city[data-arrival=true] #locator,
+.chrome:has(.open,#stops:not([hidden])) #locator{visibility:hidden;opacity:0}
+#thumbnail{
+  display:block;width:100%;aspect-ratio:1;border:1px solid #dfbd7bb3;border-radius:50%;
+  box-shadow:inset 0 0 0 3px #09090980,inset 0 0 0 4px #dfbd7b55;
+  background:radial-gradient(circle,#161719c9,#090909eb);padding:8px;position:relative
+}
+#thumbnail::after{content:"";position:absolute;top:1px;left:50%;width:6px;height:6px;background:var(--gold);transform:translateX(-50%) rotate(45deg)}
+#locate-name{
+  font:400 13px/1.4 var(--nameplate);letter-spacing:.04em;
+  text-shadow:0 1px 2px #090909,0 0 4px #090909,0 1px 8px #090909;
+  width:100%;text-wrap:balance
+}
+#locate-name .duo>[lang=en]{color:var(--ivory);letter-spacing:.01em}
+/* Flight adds the party prefix. Let the caption use the free margin
+   on both sides of the compass, while leaving its hit area unchanged. */
+#city[data-flight=true] #locate-name{
+  width:max-content;max-width:min(192px,calc(100% + 2 * (var(--bf-chrome-right) - 16px)));
+  word-break:keep-all;align-self:center
+}
+#city[data-flight=true] #locate-name .duo>[lang=en]{text-wrap:pretty}
+#locator:hover{color:var(--accent)}
+#locator:hover #thumbnail{border-color:var(--accent)}
+.survey{display:block;width:100%;height:100%;overflow:visible}
+.survey .footprint{fill:#dabb7b0f;stroke:#dabb7b5c;stroke-width:.88}
+.survey .routes{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.survey .bed{stroke:#111;stroke-width:7.6}
+.survey .street{stroke:#eadbc1;stroke-width:2.7}
+.survey .selected{stroke:#ebbc63;stroke-width:3.6}
+.survey .alternative{stroke:#d7c9b2b3;stroke-width:1.8;stroke-dasharray:2.5 4.5}
+.anchor{color:var(--gold);stroke:#191919;stroke-width:1.35;fill:currentColor;cursor:pointer}
+.anchor rect{fill:#f2f1eb}
+.anchor .target{stroke:transparent;fill:transparent;pointer-events:fill}
+.anchor.want .target,.anchor:hover .target{stroke:var(--accent)}
+.anchor.want rect,.anchor.want circle:not(.target){fill:var(--accent)}
+/* Translation and rotation share SVG local zero. No bounding-box CSS
+   transforms on the pointer, even on the thumbnail. */
+.survey .needle,.survey .airborne{pointer-events:none;transform-origin:0 0;transform-box:view-box}
+.survey .needle{fill:var(--accent);stroke:#171a11;stroke-linejoin:round;stroke-width:1.55}
+.survey .needle circle{fill:#161719;stroke:var(--accent);stroke-width:1.05}
+.survey .needle .axis{fill:#171a11;stroke:none}
+.survey .airborne{fill:none;stroke:#f3f2e9;stroke-width:2}
+.survey .airborne circle{fill:#161719}
+.letter{fill:var(--ivory);text-anchor:middle;font:400 13px var(--nameplate);pointer-events:none;paint-order:stroke;stroke:#141414;stroke-width:3.2;stroke-linejoin:round}
+.letter tspan{fill:#dfbd7b;font:400 12px var(--letters);letter-spacing:.01em}
+#thumbnail .street{stroke-width:5.1}
+#thumbnail .selected{stroke-width:6.4}
+#thumbnail .alternative{stroke-width:3.1;stroke-dasharray:3.1 7.2}
+#thumbnail .airborne{stroke-width:4.8;filter:drop-shadow(0 0 2px #111)}
+#thumbnail .anchor circle{r:7.8px}
+#thumbnail .anchor rect{stroke-width:4.8;stroke:#eeeae2}
+#atlas{width:min(752px,calc(100vw - 40px))}
+#the-chart{
+  display:grid;grid-template-columns:1.6fr minmax(220px,1fr);
+  gap:20px;align-items:stretch;height:min(424px,calc(100dvh - 286px));min-height:244px
+}
+#plan-view{
+  display:flex;flex-direction:column;justify-content:center;min-height:0;min-width:0;
+  background:radial-gradient(ellipse farthest-corner,#202020,#101010);border-radius:4px;padding:4px 8px 12px
+}
+#atlas-board{flex:1;min-height:0;container-type:size}
+#key-line,#key-line>span{display:flex;justify-content:center;align-items:center}
+#key-line{font-size:12px;letter-spacing:.02em;line-height:1.4;gap:12px;flex-wrap:wrap;row-gap:4px}
+#key-line i{flex:none;display:block;width:8px;height:8px;background:var(--gold);border-radius:50%;margin-right:6px}
+#key-line .arm-key{width:12px;height:3px;border-radius:2px;background:#ebbc63}
+#key-line .at-now{background:var(--accent);border-radius:0;height:10px;width:10px;clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%)}
+#key-line .site-pin{background:var(--ivory);border-radius:0;transform:rotate(45deg)}
+#key-line #lens-key i{width:10px;height:10px;background:none;border:1px solid var(--ivory)}
+#destinations{
+  position:relative;overflow-y:auto;min-height:0;min-width:0;
+  overscroll-behavior:contain;padding:0 8px 0 0;scroll-padding-block:8px;
+  scrollbar-width:thin;scrollbar-color:#989898 #2e2e2e
+}
+#destinations h3{margin:16px 0 8px 12px;color:var(--gold);font:400 12px/1.5 var(--letters);letter-spacing:.06em}
+#destinations h3:first-child{margin-top:0}
+#destinations h3 [lang=en]{color:inherit}
+#destinations button{
+  min-height:40px;width:100%;font:400 13px/1.35 var(--letters);text-align:left;
+  justify-content:flex-start;padding:4px 8px 4px 10px;border-left:2px solid transparent
+}
+#destinations button:hover,.setting:hover,#filmback button:hover{background-color:#ffffff0b}
+#destinations button[aria-pressed=true]{color:var(--accent);background-color:#ffffff08;border-color:currentColor}
+#destinations button:focus-visible{outline-offset:-2px}
+#where{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;border-top:1px solid var(--hair);margin-top:16px}
+#where>div{min-width:0}
+#where strong{font:400 16px/1.4 var(--nameplate);letter-spacing:.04em;color:var(--gold)}
+#where strong [lang=en]{color:inherit}
+#where p{margin-top:4px;line-height:1.65;color:var(--ivory)}
+#where p [lang=en]{letter-spacing:0;text-wrap:pretty}
+#transport-now{min-width:80px;line-height:1.2;flex:none}
+#exposure{width:min(456px,calc(100vw - 32px))}
+#filmback button,.setting{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px;text-align:left;padding:12px;line-height:1.4}
+#filmback button{border-radius:4px;border:1px solid var(--hair);margin-bottom:8px}
+#filmback button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+#filmback button i{flex:none;display:block;border:1px solid currentColor;border-radius:50%;width:16px;height:16px}
+#filmback button[aria-pressed=true] i{background:currentColor;box-shadow:inset 0 0 0 3px var(--sheet)}
+#exposure button>span>.duo>[lang=en]{display:inline;margin-left:8px;color:inherit}
+#exposure small{display:block;font-size:12px;margin-top:4px;color:var(--annotation);font-weight:400;line-height:1.6}
+#exposure small .duo>[lang=en]{text-wrap:pretty;letter-spacing:0;line-height:1.5}
+#exposure .readout{color:var(--annotation);text-align:right;padding:4px 0 12px}
+.setting{padding-inline:0;border-top:1px solid var(--hair)}
+.setting i{flex:none;width:36px;height:20px;background:#5d5d5d;border-radius:12px;padding:3px;transition:background .18s var(--pace)}
+.setting i::before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .18s var(--pace)}
+.setting[aria-checked=true] i{background:var(--accent)}
+.setting[aria-checked=true] i::before{transform:translateX(16px);background:#171a11}
+@media(max-width:880px),(pointer:coarse){
+  #locator{width:96px}
+  #thumbnail{width:88px;padding:6px}
+  #locate-name{font-size:12px}
+  #destinations button,#transport-now{min-height:44px}
+}
+@media(max-width:710px){
+  #the-chart{gap:12px;grid-template-columns:1.5fr minmax(160px,1fr)}
+  #where{margin-top:12px;padding-top:12px}
+  #where strong{font-size:14px}
+  #where p{font-size:12px}
+  #transport-now{min-width:60px}
+  #key-line{gap:8px;font-size:11px}
+  #key-line i{margin-right:4px}
+  #exposure button{font-size:13px}
+}
+@media(max-width:620px) and (orientation:portrait){
+  #atlas{width:calc(100vw - 32px)}
+  #the-chart{grid-template-columns:minmax(0,1fr);grid-template-rows:1.45fr 1fr;height:min(596px,calc(100dvh - 296px));min-height:316px}
+  #destinations{display:grid;grid-template-columns:1fr 1fr;column-gap:4px;padding-right:4px;align-items:stretch}
+  #destinations h3{grid-column:1/-1;margin:12px 0 4px 8px}
+  #destinations h3 [lang=en]{display:inline;margin-left:8px}
+  #destinations button{font-size:13px;padding-inline:6px 4px}
+  #where{gap:8px}
+  #where strong [lang=en]{letter-spacing:.015em}
+  #transport-now{padding:0 8px;min-width:52px}
+  #plan-view{padding:4px 4px 8px}
+}
+@media(max-width:375px){
+  #key-line{gap:6px;font-size:10px}
+  #key-line .duo>[lang=en]{font-size:10px;letter-spacing:0}
+}
+@media(max-width:375px) and (max-height:620px) and (orientation:portrait){
+  #the-chart{min-height:272px}
+}
+@media(max-height:515px){
+  #the-chart{height:calc(100dvh - 220px);min-height:180px}
+  #where{margin-top:8px;padding-top:8px}
+  #thumbnail{width:72px}
+  #locator{top:calc(var(--bf-chrome-top) + 48px);width:80px}
+  #locate-name{display:none}
+}
+@media(max-width:710px) and (max-height:352px){
+  #locator{width:44px;top:calc(var(--bf-chrome-top) + 44px)}
+  #thumbnail{width:44px;padding:4px}
+}
+/* On a small plan, leave the place names to the adjacent list. */
+@container (height < 254px) or (width < 254px){.survey .letter{display:none}}
+@media(prefers-reduced-motion:reduce){#locator,.setting i,.setting i::before{transition:none}}
+
+/* Keep complete bilingual stops in view when the map can sit beside two columns. */
+@media (min-width:960px) and (min-height:702px){
+  #atlas{width:min(1024px,calc(100vw - 48px))}
+  #the-chart{grid-template-columns:minmax(300px,1fr) minmax(498px,1.23fr)}
+  #destinations{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;
+    align-content:space-between;padding:0;scroll-padding:0
+  }
+  #destinations h3{grid-column:1/-1;margin:5px 0 3px 12px}
+  #destinations h3 [lang=en]{display:inline;margin-left:9px}
+  #destinations button{min-height:44px;padding:3px 5px 3px 10px}
+}

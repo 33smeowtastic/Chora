@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.log
+*.local
+.env*
+.wrangler/
+.DS_Store
+Thumbs.db
