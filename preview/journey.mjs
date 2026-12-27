@@ -182,7 +182,7 @@ function updateLabels(){
     label(id('place'),flying?'空中漫游':place)
     if(entry)label(id('trip'),'停止前往')
     else if(!on&&!down&&!jump)label(id('trip'),'下行','Go down')
-    else label(id('trip'),on?'乘梯去玄枝图谱':down?'重新上行':'重试接驳')
+    else label(id('trip'),on?'乘梯去玄枝图谱':down?'重新上行':'重试')
   }
   const moving=!!(run||goal!==null)
   const inside=!!meridian.active&&on&&!flying
@@ -840,7 +840,7 @@ function missed(message){
   }
   if(phase==='waiting'){
     if(city.classList.contains('cleared'))quiet(false)
-    announce(matchMedia('(pointer:coarse)').matches?'水镜接驳未完成。可重试或返回。':'水镜接驳未完成。可重试或按 R 返回。',0)
+    announce(matchMedia('(pointer:coarse)').matches?'水镜暂未开启。可重试或下行。':'水镜暂未开启。可重试或按 R 下行。',0)
     const notice=id('notice')
     if(!notice.querySelector('a')){
       const online=document.createElement('a')
@@ -1053,7 +1053,7 @@ function lift(){
     drive(0,true)
   }else if(phase==='waiting'&&failed){
     if(time<survey.top)setPhase(time>=Gate.dock?'opening':'up')
-    prepareUpper(true);announce('重新连接玄枝图谱');updateLabels()
+    announce('');prepareUpper(true);updateLabels()
   }
   else if(phase==='up'||phase==='waiting')descend()
   else if(phase==='down'){setPhase(time>Gate.dock?'opening':'up');prepareUpper(failed)}

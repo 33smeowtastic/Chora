@@ -125,6 +125,10 @@ async function discover(){
   }
 }
 
+// After a faulty later segment, give the next request in this isolate a
+// chance to read the whole verified file from the publisher. This record
+// contains no response, promise or client data, and is never set by a header.
+let disrupted
 // This optional index is made from the same bytes as one published file.
 // No path from a request or manifest is used as a local asset address.
 // Check each whole piece before sending even a single byte of a Range.
@@ -132,6 +136,7 @@ async function accelerated(assets,origin,cache,item,start,end){
   if(!assets||!cache||item.path!=='grove/b78-geometry.bin.gz'||
     item.path!==cache.path||item.bytes!==cache.bytes||item.sha256!==cache.sha256||
     !Array.isArray(cache.parts)||!cache.parts.length||cache.parts.length>16)return null
+  if(disrupted?.digest===item.sha256&&Date.now()<disrupted.until)return null
   let offset=0
   const pending=[]
   for(const part of cache.parts){
@@ -154,7 +159,12 @@ async function accelerated(assets,origin,cache,item,start,end){
   let stopped=false
   const input=new ReadableStream({
     async pull(controller){
-      const chunk=first??await next()
+      let chunk
+      try{chunk=first??await next()}
+      catch(error){
+        if(!stopped&&error!==busy)disrupted={digest:item.sha256,until:Date.now()+60000}
+        throw error
+      }
       first=null
       if(stopped)return
       controller.enqueue(chunk)

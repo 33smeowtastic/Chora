@@ -12,11 +12,13 @@ export function percentOf(frame){
   }catch{return null}
 }
 
-export function stageOf(percent,joining){
-  if(joining||percent===100)return ['正在衔接水面','Aligning the waterline']
-  if(percent>=90)return ['正在准备玄枝画面','Preparing the scene']
-  if(percent>0)return ['正在载入玄枝图谱','Loading Arcana Arbor']
-  return ['正在连接玄枝图谱','Connecting to Arcana Arbor']
+// The lift carries the Seal. The traveller does not enter a passphrase.
+export function stageOf(percent,joining,entering=false){
+  if(entering)return ['水镜已放行','Passage granted']
+  if(joining||percent===100)return ['水镜开启中','Opening the Mirror']
+  if(percent>=90)return ['水镜渐明','The Mirror clears']
+  if(percent>0)return ['两界穿行准备中','Preparing to cross']
+  return ['正在核验通行口令','Checking the Seal']
 }
 
 export function liftDisplay(read,leave){
@@ -49,11 +51,11 @@ export function liftDisplay(read,leave){
     if(visible){
       const n=s.percent
       const determinate=n>0&&n<100&&!s.entering
-      const title=caption(...stageOf(n,s.entering||s.posed))
+      const title=caption(...stageOf(n,s.posed,s.entering))
       // Only stage changes are announced. The meter can be read on demand.
       if(text.textContent!==title)text.textContent=title
-      const note=s.entering?caption('即将进入枝间','Entering the grove'):
-        caption('就绪后自动上行','Lift resumes when ready')
+      const note=s.entering?caption('即将抵达玄枝图谱','Arcana Arbor ahead'):
+        caption('放行后，轿厢自动上行','Lift rises once cleared')
       if(detail.textContent!==note)detail.textContent=note
       if(bar.getAttribute('aria-label')!==title)bar.setAttribute('aria-label',title)
       if(determinate&&!s.posed){

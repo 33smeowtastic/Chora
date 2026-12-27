@@ -33,7 +33,7 @@ function current(city){
       :['沿轨乘梯 · 点「停止前往」取消','To the lift · Tap Stop walking to cancel']
   }
   if(city.dataset.phase==='docked')return ['已到站，轿厢将自动开门','The doors will open automatically']
-  if(city.hasAttribute('data-retry'))return ['点「重试接驳」或「下行」','Tap Try again or Go down']
+  if(city.hasAttribute('data-retry'))return ['点「重试」或「下行」','Tap Retry or Go down']
   if(city.dataset.phase==='opening')return ['点「下行」返回','Tap Go down to return']
   if(city.dataset.phase==='down')return ['拖动环顾 · 点「重新上行」折返','Drag to look · Tap Go back up to turn around']
   if(city.dataset.phase==='approach'){

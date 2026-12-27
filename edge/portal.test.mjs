@@ -327,6 +327,17 @@ test('incomplete or substituted segments can fall back only before delivery',asy
   await assert.rejects(reader.read())
   assert.equal(paths().length,count)
   assert.deepEqual(seen,[0,1])
+  const later=Date.now()+61000
+  const retry=await get(key)
+  assert.equal(retry.headers.get('X-Chora-Delivery'),null)
+  assert.deepEqual(Buffer.from(await retry.arrayBuffer()),data)
+  assert.equal(paths().at(-1),key)
+  assert.deepEqual(seen,[0,1])
+  t.mock.method(Date,'now',()=>later)
+  env.alter=null
+  const restored=await get(key)
+  assert.equal(restored.headers.get('X-Chora-Delivery'),'segments')
+  assert.deepEqual(Buffer.from(await restored.arrayBuffer()),data)
 })
 test('cancelling the response also stops later reads',async t=>{
   const {get,seen}=await segmented(t)
