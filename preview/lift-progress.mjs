@@ -1,5 +1,5 @@
-// The city and the observer have separate loading screens. Only the verified,
-// same-origin observer in the current lift can supply this second reading.
+// Only the verified same-origin observer riding this lift can supply
+// a reading. Timers guard against losing the connection, not lift motion.
 import {caption} from './bilingua.mjs'
 
 export function percentOf(frame){
@@ -13,18 +13,15 @@ export function percentOf(frame){
 }
 
 // The lift carries the Seal. The traveller does not enter a passphrase.
-export function stageOf(percent,joining,entering=false){
-  if(entering)return ['水镜已放行','Passage granted']
-  if(joining||percent===100)return ['水镜开启中','Opening the Mirror']
-  if(percent>=90)return ['水镜渐明','The Mirror clears']
-  if(percent>0)return ['两界穿行准备中','Preparing to cross']
-  return ['正在核验通行口令','Checking the Seal']
+export function stageOf(entering=false,passed=false){
+  if(entering)return ['即将抵达玄枝图谱','Arcana Arbor ahead']
+  if(passed)return ['等候玄枝回应','Awaiting Arcana Arbor']
+  return ['口令识别中','Reading the Seal']
 }
 
 export function liftDisplay(read,leave){
   const root=document.getElementById('lift-progress')
-  const text=root.querySelector('.lift-task'),detail=root.querySelector('small')
-  const value=root.querySelector('.lift-value'),bar=root.querySelector('[role=progressbar]')
+  const text=root.querySelector('.lift-task'),bar=root.querySelector('[role=progressbar]')
   const back=root.querySelector('button')
   back.onclick=leave
   let timer,shown=false,pausedAt,last,at
@@ -51,30 +48,29 @@ export function liftDisplay(read,leave){
     if(visible){
       const n=s.percent
       const determinate=n>0&&n<100&&!s.entering
-      const title=caption(...stageOf(n,s.posed,s.entering))
+      const title=caption(...stageOf(s.entering,s.passed))
+      // Follow the real upper progress, including stalls. Do not stage an
+      // extra success title. The lift moving again is the acknowledgement.
+      const stage=s.entering?'landing':s.passed?'beyond':'mirror'
+      if(root.dataset.stage!==stage)root.dataset.stage=stage
       // Only stage changes are announced. The meter can be read on demand.
       if(text.textContent!==title)text.textContent=title
-      const note=s.entering?caption('即将抵达玄枝图谱','Arcana Arbor ahead'):
-        caption('放行后，轿厢自动上行','Lift rises once cleared')
-      if(detail.textContent!==note)detail.textContent=note
       if(bar.getAttribute('aria-label')!==title)bar.setAttribute('aria-label',title)
       if(determinate&&!s.posed){
         if(bar.getAttribute('aria-valuenow')!==String(n))bar.setAttribute('aria-valuenow',String(n))
-        if(value.textContent!==n+'%')value.textContent=n+'%'
-        bar.firstElementChild.style.transform='scaleX('+n/100+')'
-      }else{
-        bar.removeAttribute('aria-valuenow')
-        if(value.textContent)value.textContent=''
-        bar.firstElementChild.style.removeProperty('transform')
-      }
+      }else if(bar.getAttribute('aria-valuenow')!=null)bar.removeAttribute('aria-valuenow')
       const down=caption('下行','Go down')
       if(back.textContent!==down)back.textContent=down
       // The ordinary cabin button remains the only action unless that layer
       // has already withdrawn, or was explicitly hidden by the player.
-      back.hidden=!s.covered
+      if(back.hidden!==!s.covered)back.hidden=!s.covered
       if(!shown){root.hidden=false;shown=true}
     }else if(shown){root.hidden=true;shown=false}
     timer=setTimeout(update,145)
   }
-  return {end,start(){end();at=performance.now();update()}}
+  return {
+    end,
+    get reading(){return last??0},
+    start(){end();at=performance.now();update()}
+  }
 }

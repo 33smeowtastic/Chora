@@ -65,7 +65,7 @@ const slivers=(t,count)=>{
  * Take the minimum ratio on the entire cached eye cube, and the
  * worst of both B extremes. Repeat for each wall edge. No depth
  * probes, screen samples, assumptions about filled holes, or LOD. */
-export function guards(panels,c,shift,sweep,w,h){
+export function guards(panels,c,shift,sweep,w,h,nearest=c.near,furthest=c.near){
  const p=c.position,v=c.matrixWorld.elements,dx=-v[8],dy=-v[9],dz=-v[10],out=[]
  const m=c.projectionMatrix.elements
  const pixel=.06/Math.min(w*m[0],h*m[5])
@@ -75,14 +75,15 @@ export function guards(panels,c,shift,sweep,w,h){
    const depth=dz*(z-p.z)+dx*((dx>0?x0:x1)-p.x)+dy*((dy>0?y0:y1)-p.y)
    const R=Math.sqrt(A*A+Math.max((x0-p.x)**2,(x1-p.x)**2)+Math.max((y0-p.y)**2,(y1-p.y)**2))
    // Exclude near-plane crossings for all allowed rotations of the eye.
-   if(depth<c.near+shift+sweep*R+.03)continue
+   if(depth<furthest+shift+sweep*R+.03)continue
    const edge=.023+R*(1+R/(A-shift))*pixel
    const left=x0+edge,right=x1-edge,bottom=y0+edge,top=y1-edge
    if(right<=left||top<=bottom)continue
    const lower=x=>x/(A+(x>=0?shift:-shift))
    const l=lower(p.x-left-shift),r=lower(right-p.x-shift)
    const b=lower(p.y-bottom-shift),t=lower(top-p.y-shift)
-   const precision=8e-7*(A+shift)/c.near
+   // Test wall clearance at the far stop and depth precision at the near stop.
+   const precision=8e-7*(A+shift)/nearest
    out.push({left,right,bottom,top,l,r,b,t,z,front:p.z>z,precision})
  }
  return out

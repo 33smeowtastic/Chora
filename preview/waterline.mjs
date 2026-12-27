@@ -110,11 +110,12 @@ export class Waterline{
     }
     // This dispatch is synchronous with the other renderer's presentation.
     // Transfer the live opaque drawing buffer before the browser clears it.
-    // Keep the persistent 2D copy for a stopped receiver or a platform
-    // without inter-context canvas transfers.
+    // Static and moving exposures share this synchronous transfer. The
+    // uploaded texture survives a stationary view. Fall back on platforms
+    // that cannot share a live canvas, including the first dock exposure.
     const tex=u.receiving.value
     let copied=false
-    if(moving&&!this.indirect){
+    if(!this.indirect){
       try{
         tex.image=canvas
         tex.needsUpdate=true

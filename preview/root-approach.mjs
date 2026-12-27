@@ -1,7 +1,7 @@
 /** Manual switches on the surveyed railway. A held arrow keeps its
  * original movement until the player explicitly chooses a different way. */
 import {Vector3} from 'three'
-import {Gate,Forward} from './transit.mjs'
+import {Gate,Forward,Origin} from './transit.mjs'
 
 // Track directions of increasing mileage at the two stationary ends.
 const streetRail=new Vector3(-1,0,0),liftRail=Forward.clone().negate()
@@ -57,6 +57,52 @@ export function advanceTo(clock,time,dt,back,end,power=1){
     const limit=Math.sqrt(6.4*Math.max(0,(end-time)*sign))
     time=clock.step(time,step,back,Math.min(power,limit))
     dt-=step
+  }
+  return time
+}
+
+// The drum liner in Basin III is a continuous casting at radius 2.219 m,
+// 28.004–30.556 m high, covering +/-144 degrees of the shaft. Only an
+// inward eye inside the liner can skip a second view of the upper shore.
+// Use the worst forward and vertical components over the full frustum.
+// The wall must be reached before the far tangent plane in every ray.
+const wallRight=new Vector3(),wallUp=new Vector3(),offset=new Vector3()
+export function behindReader({cam,near},aspect){
+  // Narrow viewports add vertical field in World.expose. Leave them live.
+  if(!(aspect>=1.568&&cam.fov>0&&cam.fov<90)||near>.25)return false
+  offset.subVectors(cam.p,Origin)
+  if(Math.hypot(offset.x,offset.z)>.65)return false
+  const h=Math.tan(cam.fov*Math.PI/360),w=h*aspect
+  const forward=sight.set(0,0,-1).applyQuaternion(cam.q)
+  const right=wallRight.set(1,0,0).applyQuaternion(cam.q)
+  const up=wallUp.set(0,1,0).applyQuaternion(cam.q)
+  const depth=forward.dot(Forward)-Math.abs(right.dot(Forward))*w-Math.abs(up.dot(Forward))*h
+  if(depth<=0)return false
+  const slope=Math.abs(forward.y)+w*Math.abs(right.y)+h*Math.abs(up.y)
+  return Math.abs(cam.p.y-29.28)+(2.24-offset.dot(Forward))*slope/depth<1.24
+}
+
+// Seat the window at the centre of the reader. Travel along the same
+// spline in both directions. A ready receiver never acquires a dwell.
+export function throughMirror(clock,time,dt,blocked){
+  const stop=Gate.below
+  if(blocked&&time>=stop){
+    // A late disconnect or a reversal above the arch cannot replay it.
+    clock.rate=0
+    return time
+  }
+  if(time+dt<stop-.5||(!blocked&&(clock.rate>=1||time>stop+.42)))
+    return clock.step(time,dt,false)
+  while(dt>1e-7){
+    const h=Math.min(dt,1/120)
+    // v^2 = 2 a d. Coast down for up to a second, gather gently on release.
+    const power=blocked?Math.max(0,Math.sqrt(2*(stop-time))-h):Math.max(0,clock.rate)+1.56*h
+    time=clock.step(time,h,false,Math.min(1,power))
+    if(blocked&&time>=stop-.5/120**2){
+      clock.rate=0
+      return stop
+    }
+    dt-=h
   }
   return time
 }

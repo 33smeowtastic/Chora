@@ -35,7 +35,13 @@ function resource(filename){
   }
   return cache.get(filename)
 }
+// The wet proxy stays separate. Request the two levels used by the dry
+// scene once the passenger commits to the lift, before its scene is built.
+export function prepareDryBark(){
+  return Promise.all(['high','low'].flatMap(key=>[resource(key+'.bin.gz'),resource('grain/'+key+'.bin.gz')]))
+}
 export async function warmArbor(){lower=await resource('basal.bin.gz')}
+export function needsBark(name){return !lower||!!lower.sets[name]}
 
 // Wrap the existing city frag string before throughSection(). No extra
 // textures, time effects or screen-space reconstruction. Keep the other
@@ -133,10 +139,17 @@ export async function joinCrown(T,root,realm=globalThis){
   })
   check(bodies.length,'living wood not found')
   check(branch?.isMaterial,'photographed branch bark not found')
+  // The two dry meshes and their bark charts have no transfer dependencies.
+  // Read them together, then fit in traversal order. Keep the wet proxy on
+  // its existing startup path and share successful reads across retries.
+  const level=obj=>obj.geometry.attributes.position.normalized?'port':obj.name.endsWith('high')?'high':'low'
+  const dry=new Set(bodies.filter(obj=>!obj.userData.atelierBole).map(level))
+  dry.delete('port')
+  if(dry.size)await Promise.all([...dry].flatMap(key=>[resource(key+'.bin.gz'),resource('grain/'+key+'.bin.gz')]))
   for(const obj of bodies){
     if(obj.userData.atelierBole)continue
     const geo=obj.geometry, attr=geo.attributes.position
-    const key=attr.normalized?'port':obj.name.endsWith('high')?'high':'low'
+    const key=level(obj)
     const {sets,meta}=await resource(key+'.bin.gz')
     const patch=sets[key],ix=geo.index.array
     checked(attr.isInterleavedBufferAttribute?{length:attr.count*3}:attr.array,ix,meta)
@@ -229,6 +242,11 @@ function barkMaterial(original,maps,slot){
       program.fragmentShader.replace(f,bandGLSL+f)
   }
   return result
+}
+// The submerged shore always uses the port mesh. Share the existing
+// retryable jobs with joinCrown while the larger GLB is in flight.
+export function preparePortBark(T){
+  return Promise.all([resource('port.bin.gz'),resource('grain/port.bin.gz'),fetchBark(T,null,'port')])
 }
 let portMaps
 async function fetchBark(T,branch,key){

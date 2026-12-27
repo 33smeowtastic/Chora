@@ -1,10 +1,12 @@
 # χώρα · Chora
 
-[中文](README.md) · [Visit the city](https://chora.brothforge.com/) · [Licensing and assets](NOTICE.md) · [Changes](CHANGELOG.md)
+[中文](README.md) · [Visit the city](https://chora.brothforge.com/) · [Licensing and assets](NOTICE.md) · [Changes](CHANGELOG.md) · [Market guide](https://chora.brothforge.com/market) · [Seal of the Two Shores](SABAOTH.md)
 
 Chora is a three-dimensional city by Brothforge. Walk between storefronts, ride a shuttle across a gap, and take a lift to a second world. The camera follows the party. A shop lights up when the visitor gets close enough to interact. Boarding starts a trip automatically. Walking resumes on a new input at the next stop.
 
 This repository shares Chora’s original software and a runnable **rail example**. The example uses simple procedural geometry and the same movement, boarding and trip-clock modules as the city. The hosted experience uses separate art, motion, audio and editorial content. Visit the site to explore the complete city.
+
+In [the city](https://chora.brothforge.com/), press M or tap the map. Choose the lift at Root Station and teleport to its doors. Step inside to ride up. Follow the rail instead to take the shuttle first. You can also visit [Arcana Arbor](https://arcanaarbor.brothforge.com/) directly.
 
 ## Run locally
 

@@ -20,11 +20,12 @@ export function landing(world,root,move,pulse){
   quay(world,base,move)
   ropeway(world,base,drive)
   tender(world,base,drive)
-  release(world,base,drive)
+  const sight=release(world,base,drive)
   let prior
   return function shuttle(shot,dt,elapsed,reduced){
     const s=travel(shot)
     if(s!==prior){visit(s);prior=s}
-    answer(world,shot,s)
+    sight(s,reduced?0:elapsed)
+    answer(world,shot,s,reduced?0:elapsed)
   }
 }

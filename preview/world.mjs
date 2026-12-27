@@ -3,7 +3,8 @@ import {dissolve,prepareDissolve,releaseDissolve} from './companions/dissolve.mj
 import {directFinishes} from './direct-finishes.mjs'
 import {firstView,streetPrograms} from './first-view.mjs'
 import {installCollar,underRim} from './shots/crossing/index.mjs'
-import {joinCrown,dryBark} from './shots/tree/growth.mjs'
+import {installDrift} from './shots/crossing/seal.mjs'
+import {joinCrown,dryBark,preparePortBark} from './shots/tree/growth.mjs'
 import {addStreet} from './shots/street/index.mjs'
 import {mountShop} from './shots/workshop/room.mjs'
 import {mountReading} from './shots/workshop/plates.mjs'
@@ -11,6 +12,7 @@ import {mountDie} from './shots/workshop/die.mjs'
 import {setOptics} from './shots/daylight.mjs'
 import {installInn} from './inn-gates.mjs'
 import {installStalls} from './stalls.mjs'
+import {prepareCases} from './stalls-case.mjs'
 import {installOverture} from './prologue.mjs'
 import {installSkycar,glaze} from './skycar.mjs'
 import {lakeWindow} from './shots/fittings/lake-window.mjs'
@@ -318,6 +320,8 @@ export class World {
           }
         }finally{r.setRenderTarget(prev)}
       }).catch(()=>{}) // port() retries at the normal join point
+      preparePortBark(T).catch(()=>{}) // Retried by joinCrown on a failed read.
+      prepareCases()
       prepareFittings(this,GLTFLoader)
     }
     const rigReady=pair=>{
@@ -353,6 +357,7 @@ export class World {
     this.skycar=installSkycar(this)
     this.swifts=installSwifts(this)
     this.collar=installCollar(this)
+    this.ginkgoDrift=installDrift(this)
     this.tender=attachTender(this)
     installParcels(this)
     this.street=addStreet(this)
@@ -544,7 +549,7 @@ export class World {
     const {scene,camera,renderer:r,cover}=this
     if(globalThis.__bakingRadiance){r.render(scene,camera);return}
     const previous=scene.background,material=scene.overrideMaterial
-    const layers=camera.layers.mask,auto=r.autoClear
+    const layers=camera.layers.mask,auto=r.autoClear,update=scene.matrixWorldAutoUpdate
     r.autoClear=false
     try{
       scene.background=null
@@ -553,11 +558,13 @@ export class World {
       scene.overrideMaterial=cover
       camera.layers.set(25)
       r.render(scene,camera)
+      scene.matrixWorldAutoUpdate=false
       scene.overrideMaterial=material
       camera.layers.mask=layers
       r.render(scene,camera)
     }finally{
       r.autoClear=auto
+      scene.matrixWorldAutoUpdate=update
       scene.background=previous
       scene.overrideMaterial=material
       camera.layers.mask=layers
@@ -680,6 +687,8 @@ export class World {
     }
     this.skycar?.(height,open,now,cam.p)
     this.swifts?.(shot,now)
+    this.ginkgoDrift?.(shot,now)
+    shot.readArc=this.reader?.step(shot)
     this.tender?.(shot)
     this.overture?.(shot,now)
     this.stalls?.update(shot,now)

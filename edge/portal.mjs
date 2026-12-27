@@ -46,8 +46,10 @@ async function read(key,item,local=null){
   let reader
   try{
     const init={method:'GET',redirect:'manual',credentials:'omit',headers:{'Accept-Encoding':'identity'},signal:abort.signal}
-    const result=local?await local.assets.fetch(new Request(new URL(key,local.origin),init)):
+    const result=local?.cache?await local.cache.match(local.request):
+      local?await local.assets.fetch(new Request(new URL(key,local.origin),init)):
       await fetch(upstream+key,{...init,cache:'no-store'})
+    if(!result&&local?.cache)return null
     reader=result.body?.getReader()
     ensure(result.status===200&&!result.redirected&&reader&&!result.headers.has('Content-Range'))
     const length=result.headers.get('Content-Length')
@@ -178,7 +180,35 @@ async function accelerated(assets,origin,cache,item,start,end){
   return readable
 }
 
-export async function servePortal(request,url,env,cache=null){
+// Store only already-verified bytes. Live discovery and revision checks
+// still happen first. Arbitrary query parameters, request headers, upstream
+// cookies and audio ranges must never become part of a shared response.
+async function memberBytes(key,item,origin,ctx,headers){
+  const cache=ctx?.waitUntil&&globalThis.caches?.default
+  if(!cache||!item.bytes||item.bytes>5*MiB||item.path.startsWith('assets/audio/'))return read(key,item)
+  const request=new Request(new URL('/_parts/arbor/'+item.sha256+'.bin',origin))
+  try{
+    const hit=await read(key,item,{cache,request})
+    if(hit){
+      headers['X-Chora-Delivery']='verified-cache'
+      return hit
+    }
+  }catch(error){
+    if(error===busy)throw error
+    // A lost or damaged cache entry is a miss, never an unchecked fallback.
+  }
+  const data=await read(key,item)
+  try{
+    const response=new Response(data,{headers:{
+      'Content-Type':'application/octet-stream',
+      'Cache-Control':'public, max-age=86400, no-transform'
+    }})
+    ctx.waitUntil(cache.put(request,response).catch(()=>{}))
+  }catch{ /* A disabled cache must not prevent delivery. */ }
+  return data
+}
+
+export async function servePortal(request,url,env,cache=null,ctx=null){
   const head=request.method==='HEAD'
   if(!head&&request.method!=='GET')return empty(405,{Allow:'GET, HEAD'})
   const path=url.pathname
@@ -223,7 +253,7 @@ export async function servePortal(request,url,env,cache=null){
     if(!head){
       body=await accelerated(env.ASSETS,url.origin,cache,item,start,end)
       if(body)headers['X-Chora-Delivery']='segments'
-      else body=(await read(key,item)).subarray(start,end+1)
+      else body=(await memberBytes(key,item,url.origin,ctx,headers)).subarray(start,end+1)
     }
     return new Response(body,{status,headers,encodeBody:'manual'})
   }catch(error){

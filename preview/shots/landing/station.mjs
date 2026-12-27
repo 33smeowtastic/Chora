@@ -94,6 +94,59 @@ function fitting(w,host,name,node,parts,origin){
   return mesh
 }
 
+// The six Porter castings already contain their hinge centres and the
+// initial pose. The two eyepieces ride on the neck, not on the workbench.
+function watchman(world,stand,owl){
+  const part=name=>owl.parts.find(q=>q.label==='Porter · '+name)
+  function mount(parent,label,name){
+    const q=part(label)
+    ensure(q&&q.pivot,'missing owl hinge '+label)
+    const mesh=fitting(world,parent,'铜鸮 · '+name,owl,[q],q.pivot)
+    if(parent!==stand)mesh.position.sub(parent.position)
+    return mesh
+  }
+  const chest=mount(stand,'articulated breastplate','胸甲与双足')
+  const head=mount(stand,'dozing eyepieces','镜筒与耳羽')
+  const eyes=[mount(head,'eyepiece shutter -1','左目镜闸片'),mount(head,'eyepiece shutter 1','右目镜闸片')]
+  const wings=[mount(chest,'quill -1','左翼'),mount(chest,'quill 1','右翼')]
+  const across=([a,b])=>b.position.clone().sub(a.position).normalize()
+  const up=new T.Vector3(0,1,0),pitch=across(eyes),face=pitch.clone().cross(up)
+  const axle=across(wings).cross(up)
+  // The two pins lean in opposite directions in the original brass mask.
+  const pins=eyes.map((_,i)=>pitch.clone().applyAxisAngle(face,i?.092:-.092))
+  const joint=new T.Quaternion()
+  const ramp=T.MathUtils.smoothstep
+  const stroke=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
+  const blink=(t,start)=>stroke(t,start,start+.139,start+.214,start+.462)
+  return (s,elapsed)=>{
+    // Attention stays with the actual car while it crosses the window.
+    // A stop is rest time for the clockwork, independently of camera motion.
+    const t=elapsed%14.7,follow=ramp(s,28.5,37.75)
+    const free=1-.82*stroke(s,25,28.5,37.75,40.5)
+    const ledger=stroke(t,3.49,4.09,4.89,5.61)
+    const check=stroke(t,9.81,10.42,11.64,12.47)
+    const glance=.41*stroke(t,.34,1.03,1.93,2.82)-.32*ledger+
+      .29*stroke(t,6.22,6.80,7.48,8.11)-.415*check+.19*stroke(t,12.73,13.17,13.64,14.32)
+    head.rotation.set(0,-.157*follow+free*glance,0)
+    // Look up towards the overhead chain while the longer quills lift,
+    // keeping the lower rim of the left eyepiece clear of their tips.
+    const nod=free*(.073*ledger-.070*check-.073*stroke(t,6.62,7.08,7.53,8.28))
+    if(nod)head.quaternion.multiply(joint.setFromAxisAngle(pitch,nod))
+    for(let i=0;i<2;i++){
+      // Separate springs. The second hem follows a little later.
+      const b=t-i*.061
+      const shut=blink(b,1.88)+stroke(b,3.97,4.31,4.53,4.94)+blink(b,7.51)+
+        .49*blink(b,8.05)+(i?.51:1)*stroke(b,10.54,10.85,11.18,11.55)+blink(b,13.56)
+      eyes[i].quaternion.setFromAxisAngle(pins[i],1.261*shut)
+      // Fan and settle one set of enamel feathers at a time. No movement
+      // of the feet, the fixed shoulder bearings or the ledger beneath.
+      const lift=i?.39*stroke(t,3.12,3.71,4.22,5.17):.435*stroke(t,9.91,10.57,11.26,12.21)
+      const tuck=.137*stroke(t-i*.19,6.48,6.95,7.01,7.70)
+      wings[i].quaternion.setFromAxisAngle(axle,(i?1:-1)*free*(lift+tuck))
+    }
+  }
+}
+
 export function fitStation(world,gates,states,nodes){
   if(posted.has(world))return posted.get(world)
   const [plaque,owl]=nodes
@@ -109,17 +162,13 @@ export function fitStation(world,gates,states,nodes){
   bronze.position.fromArray(owl.origin)
   bronze.userData.station='clockwork'
   lower.add(bronze)
-  const upper=owl.parts.filter(q=>q.label.includes('eyepiece'))
-  const fixed=owl.parts.filter(q=>!upper.includes(q))
-  ensure(upper.length===3&&fixed.length===3,'owl parts')
-  fitting(world,bronze,'铜鸮 · 胸甲和两翼',owl,fixed,[0,0,0])
-  const head=fitting(world,bronze,'铜鸮 · 镜筒与护片',owl,upper,upper[0].pivot)
+  const pose=watchman(world,bronze,owl)
   const bench=installBench(world,bronze)
   const dial=board.geometry.attributes.physical
   dial.setUsage(T.DynamicDrawUsage)
   const initial=dial.array.slice(),a=states.get(gates[0]),b=states.get(gates[1])
   let last=0
-  function response(shot,s){
+  function response(shot,s,elapsed=0){
     const cam=shot?.cam?.p
     if(cam){
       const limit=world.quality==='light'?1156:2500
@@ -127,9 +176,7 @@ export function fitStation(world,gates,states,nodes){
       bronze.visible=cam.distanceToSquared(bronze.position)<limit
       bench.visible=bronze.visible
     }
-    // Responsive swivel, no human attendant. Reversible and seekable.
-    const t=Math.min(1,Math.max(0,(s-28.5)/9.25))
-    head.rotation.y=-.157*t*t*(3-2*t)
+    if(bronze.visible)pose(s,elapsed)
     const gain=Math.round(32*Math.max(a.glow,b.glow))/32
     if(gain===last)return
     for(let i=2;i<initial.length;i+=4)dial.array[i]=Math.round(initial[i]*(1+.176*gain))
@@ -156,10 +203,10 @@ export async function hangStation(world,gates,states){
     mesh.userData.station='closed'
     return mesh
   })
-  posted.set(world,(shot,s)=>{
-    respond(shot,s)
+  posted.set(world,(shot,s,elapsed)=>{
+    respond(shot,s,elapsed)
     if(shot.cam)for(const mesh of boards)mesh.visible=shot.cam.p.distanceToSquared(mesh.position)<625
   })
   return true
 }
-export function answer(world,shot,s){posted.get(world)?.(shot,s)}
+export function answer(world,shot,s,elapsed){posted.get(world)?.(shot,s,elapsed)}

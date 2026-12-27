@@ -84,8 +84,11 @@ export class Occlusion {
       p.getUniforms?.();p.getAttributes?.()
     }
   }
-  update(woman,man,party,guide){
+  fixed(){
     if(!this.ready){this.sun.update(this.world,centre,key);this.ready=true}
+  }
+  update(woman,man,party,guide){
+    this.fixed()
     const visible=[woman,...(party??[man])].filter(k=>k&&!k.hide)
     if(guide&&guide.p.distanceToSquared(woman.p)<128)visible.push(guide)
     const moving=visible.length>0

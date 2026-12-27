@@ -59,6 +59,9 @@ class Cluster {
   constructor(mesh,all,pack,sieve){
     this.mesh=mesh
     this.all=all
+    // The sun uses the complete street before the first crop. Keep the
+    // same WebGL element buffer for the eye, with an immutable CPU source.
+    mesh.geometry.index.setUsage(T.DynamicDrawUsage)
     this.pack=pack
     this.sieve=sieve||pack
     this.keep=new Uint8Array(this.sieve.length/8)
@@ -70,7 +73,10 @@ class Cluster {
     if(!this.open){this.mesh.visible=true;return}
     this.keep.fill(1)
     this.mesh.visible=true
-    this.mesh.geometry.setIndex(new T.BufferAttribute(this.all,1))
+    const index=this.mesh.geometry.index
+    index.array=this.all
+    index.clearUpdateRanges()
+    index.needsUpdate=true
     this.mesh.geometry.setDrawRange(0,this.all.length)
     this.open=false
     this.count=this.all.length
@@ -112,7 +118,9 @@ class Cluster {
     if(!this.open){
       dirty=0
       this.open=true
-      geo.setIndex(new T.BufferAttribute(new all.constructor(all.length),1).setUsage(T.DynamicDrawUsage))
+      // Same type and length as the already bound index. Subsequent
+      // writes use the dirty prefix below rather than a second bufferData.
+      geo.index.array=new all.constructor(all.length)
     }
     const dst=geo.index.array
     let pos=0,start=-1
@@ -210,7 +218,8 @@ export class Vestibule {
     // the exact same limits that license reuse. Keep alpha sort independent.
     const shift=aboard?.268:SHIFT,sweep=aboard?.013:SWEEP
     const angle=sweep+1.01/Math.max(1,Math.min(width,height))
-    if(this.sheltered===sheltered&&this.aboard===aboard&&this.gate===gate&&this.w===width&&this.h===height&&this.far===camera.far&&this.near===camera.near&&this.location.distanceToSquared(camera.position)<shift*shift &&
+    if(this.sheltered===sheltered&&this.aboard===aboard&&this.gate===gate&&this.w===width&&this.h===height&&this.far===camera.far&&
+      camera.near>=this.nearest&&camera.near<=this.furthest&&this.location.distanceToSquared(camera.position)<shift*shift &&
       this.clip.planes.every((p,i)=>p.normal.distanceToSquared(this.side[i].normal)<sweep*sweep)){
       if(changed)for(const it of this.items)if(it.mesh.visible){
         it.mesh.renderOrder=originalOrder(it.pack,sort.planes,sort.eye)
@@ -218,10 +227,19 @@ export class Vestibule {
       }
       return
     }
-    this.aboard=aboard;this.gate=gate;this.w=width;this.h=height;this.far=camera.far;this.near=camera.near
+    this.aboard=aboard;this.gate=gate;this.w=width;this.h=height;this.far=camera.far
+    // The travelling lens trims the rail on nearly every frame. Cache a
+    // superset for a short range of stops. The true projection and the
+    // independent opaque draw order still use the current stop.
+    const span=aboard?.14:.36
+    this.nearest=Math.max(camera.near*.5,camera.near-span)
+    this.furthest=camera.near+span
     for(let i=0;i<6;i++)this.side[i].copy(this.clip.planes[i])
+    // WebGL perspective near plane. The far and side planes do not move
+    // with the stop. Use the closest end even if the next step is backwards.
+    this.side[5].constant+=camera.near-this.nearest
     this.location.copy(camera.position)
-    const cones=gate?[]:guards(this.panels,camera,shift+.002,angle,width,height)
+    const cones=gate?[]:guards(this.panels,camera,shift+.002,angle,width,height,this.nearest,this.furthest)
     this.sheltered=sheltered
     const sides=sheltered?this.side.concat(roomPlanes):this.side
     for(const c of this.items)c.select(sides,this.location,cones,angle,sort,shift)

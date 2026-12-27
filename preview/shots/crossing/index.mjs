@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {build} from './rings.mjs'
+import {build,readerHeight} from './rings.mjs'
+import {installReader} from './reader.mjs'
 import {bankGLSL} from '../works/air.mjs'
 // Opaque solids on the fixed shaft belong outside the upper shore capture.
 // The lamp and the weave of light on the metal follow the live water clock.
@@ -69,8 +70,10 @@ const frag=String.raw`
     // The position of every inset light is fixed on a genuine round boss.
     float angle=atan(d.z,d.x)-.57637522;
     float local=(fract(angle/1.00530965+.5)-.5)*2.24;
-    float radial=length(vec2(local,uv.y-hub));
-    c+=oil*inside*(.102*exp(-radial*4.94)+.062*exp(-radial*11.11));
+    bool reader=abs(angle)<.425;
+    float centre=reader?${readerHeight}:hub;
+    float radial=length(vec2(local,uv.y-centre));
+    if(!reader)c+=oil*inside*(.102*exp(-radial*4.94)+.062*exp(-radial*11.11));
     c+=base*glow;
     if(medium.x>.5){
       float light=(1.-smoothstep(.13,1.038,abs(local)))*(.63+.37*height);
@@ -108,9 +111,62 @@ const frag=String.raw`
       c+=reflected*(.54+.46*facing)*coat*rt;
       c+=oil*inside*(.146*eyeCurve+.016*slit);
       c+=glint*(.18+medium.w*.51)*(.64+.36*wet);
+      // Shadow the recessed glass with its actual raised ribs. Distances
+      // are in the rolled sheet coordinates from rings.mjs, in metres.
+      if(medium.x>.5){
+        float sx=abs(local+.009),sy=abs(h-centre+.018);
+        float q=clamp((sx/2.24-.028)/.351,0.,1.);
+        float vane=.443*pow(max(0.,sin(3.14159265*q)),1.27);
+        float spoke=.152*clamp(1.-(sx/2.24-.04)/.296,0.,1.);
+        float dEdge=min(abs(sy-vane)-.016,min(sy-.011,abs(sy-spoke)-.006));
+        float penumbra=(1.-smoothstep(-.005,.029,dEdge))*(1.-smoothstep(.76,.84,sx));
+        if(reader){
+          float t=smoothstep(.0,1.,(.872-sx)/.467);
+          float rail=abs(sy-(.036+.223*t));
+          float brace=abs(sy-(.018+.149*smoothstep(.0,1.,(.849-sx)/.388)));
+          penumbra=1.-smoothstep(.004,.062,min(min(rail-.014,brace),sy));
+        }
+        float bowl=length(vec2(local/.878,(h-centre)/.699));
+        float rim=1.-smoothstep(.90,1.024,bowl);
+        float seat=reader?1.-smoothstep(.432,.582,length(vec2(local*.95+.012,h-centre+.027))):
+          1.-smoothstep(.16,.222,length(vec2(local+.005,h-hub+.026)));
+        float roll=.5+.5*sin(h*6.36+uv.x*1.53+1.33*ripple);
+        vec3 shell=vec3(.097,.188,.177)*(.18+.82*roll)*smoothstep(.72,.97,r.y+.15*ripple);
+        c=(c*.76+shell)*(.54+.46*rim)*(1.-(reader?.78:.48)*seat)*(1.-.34*penumbra);
+        if(reader)c+=.041*oil*(1.-smoothstep(.425,.765,radial))*(.52+.48*water);
+      }
+      if(medium.w>.5&&radial<.18){
+        // A darker joint at the throat where the brass captures the lens.
+        float ring=1.-smoothstep(.003,.015,abs(radial-.098));
+        float returnBand=smoothstep(.27,.83,r.y+.14*ripple);
+        c*=.64+.22*returnBand-.34*ring;
+        c+=vec3(.119,.083,.041)*returnBand;
+      }
       if(medium.y>.5){
-        float gain=.78+.18*max(.0,n.y)+.032*grain+.123*pow(max(.0,dot(view,n)),9.);
-        c=vec3(.968,.615,.223)*gain+vec3(.236,.188,.161)*exp(-radial*radial*221.);
+        // A small amber source sits behind a thick pressed-glass bull's
+        // eye. A prism bends the skylight on each side of the casting.
+        vec2 lens=vec2(local*(2.166/2.24),h-hub)/.094;
+        float rho=length(lens);
+        vec3 tangent=vec3(-d.z,0.,d.x)/length(d.xz);
+        vec2 eye=vec2(dot(view,tangent),view.y);
+        vec2 through=lens-eye*.28;
+        float well=1.-smoothstep(.64,1.02,rho);
+        float focus=length(through);
+        float grooves=fract((rho-.43)*5.45);
+        float cut=smoothstep(.408,.49,rho)*(1.-smoothstep(.62,1.,fwidth(rho)*8.));
+        float facet=(grooves-.5)*cut;
+        vec2 arc=lens*(1.-.36*facet)+eye*.44;
+        float arch=length(arc+vec2(.078,-.105));
+        float skyStrip=1.-smoothstep(.016,.105,abs(arch-.658));
+        float skyLevel=smoothstep(.14,.59,arc.y-.35*arc.x+.072*ripple);
+        float inner=exp(-6.3*focus*focus),centre=exp(-49.*focus*focus);
+        vec3 resin=vec3(.042,.031,.021)+vec3(.38,.133,.024)*well;
+        resin+=vec3(.59,.387,.116)*inner+vec3(.366,.342,.19)*centre;
+        resin*=1.-.45*cut*(1.-smoothstep(.0,.26,grooves));
+        resin+=vec3(.45,.254,.066)*cut*smoothstep(.52,.98,grooves)*max(.0,-arc.y+.36*arc.x);
+        vec3 reflection=vec3(.304,.436,.432)*(skyStrip+.35)*skyLevel;
+        reflection+=vec3(.76,.79,.71)*exp(-124.*dot(arc-vec2(-.30,.48),arc-vec2(-.30,.48)));
+        c=resin+reflection+vec3(.202,.143,.067)*pow(clamp(1.-dot(n,view),0.,1.),2.);
       }
     }
     if(jacket>.5){
@@ -272,6 +328,7 @@ export function installCollar(w){
   }
   // The shaft is independent of the lower-city altitude cull. Exclude
   // it only from the far-shore return map, even if that pass throws.
+  w.reader=installReader(root,w)
   w.scene.add(root)
   const far=w.surfaceView.draw
   w.surfaceView.draw=function(...args){

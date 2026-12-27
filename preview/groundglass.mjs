@@ -177,7 +177,7 @@ export function wetPlate(world,fragment) {
   }
   let opening=true
   return (negative=world.lens.negative,reuse=false)=>{
-    const old=scene.background,normal=scene.overrideMaterial,mask=camera.layers.mask,auto=r.autoClear
+    const old=scene.background,normal=scene.overrideMaterial,mask=camera.layers.mask,auto=r.autoClear,update=scene.matrixWorldAutoUpdate
     r.getDrawingBufferSize(size)
     if(size.x!==ink.width||size.y!==ink.height){
       ink.setSize(size.x,size.y)
@@ -210,6 +210,9 @@ export function wetPlate(world,fragment) {
         opening=false
         camera.layers.set(SURFACE)
         r.render(scene,camera)
+        // These passes only change layers/materials, not transforms.
+        // A costume blend with reuse=true still gets its own scene update.
+        scene.matrixWorldAutoUpdate=false
         first={...r.info.render}
         if(world.folioCover){
           // Only the broad opaque faces of the actual instrument, never
@@ -232,6 +235,7 @@ export function wetPlate(world,fragment) {
     }finally{
       r.setRenderTarget(null)
       r.autoClear=auto
+      scene.matrixWorldAutoUpdate=update
       scene.background=old
       scene.overrideMaterial=normal
       camera.layers.mask=mask

@@ -44,7 +44,7 @@ async function harness(t){
   })
   const get=(path,options={})=>{
     const req=new Request(base+path,options)
-    return servePortal(req,new URL(req.url),{ORIGIN:'https://ignored.invalid/',ASSETS:env.assets},env.cache)
+    return servePortal(req,new URL(req.url),{ORIGIN:'https://ignored.invalid/',ASSETS:env.assets},env.cache,env.ctx)
   }
   return {get,calls,env,mock,paths:()=>calls.map(v=>v.path)}
 }
@@ -344,4 +344,91 @@ test('cancelling the response also stops later reads',async t=>{
   const r=await get(a.prefix+geometry)
   await r.body.cancel()
   assert.deepEqual(seen,[0])
+})
+
+function withCache(t,env){
+  const previous=Object.getOwnPropertyDescriptor(globalThis,'caches')
+  const store=new Map(),writes=[],lookups=[],pending=[]
+  const local={
+    async match(request){
+      assert.equal(request.method,'GET')
+      assert.deepEqual([...request.headers],[])
+      assert.match(request.url,/^https:\/\/local\.invalid\/_parts\/arbor\/[0-9a-f]{64}\.bin$/)
+      lookups.push(request.url)
+      return store.get(request.url)?.clone()
+    },
+    async put(request,response){
+      assert.equal(response.status,200)
+      assert.equal(response.headers.get('Content-Type'),'application/octet-stream')
+      assert(!response.headers.has('Set-Cookie'))
+      writes.push(request.url)
+      store.set(request.url,response)
+    }
+  }
+  env.ctx={waitUntil(promise){pending.push(promise)}}
+  Object.defineProperty(globalThis,'caches',{configurable:true,value:{default:local}})
+  t.after(()=>{if(previous)Object.defineProperty(globalThis,'caches',previous);else delete globalThis.caches})
+  return {store,local,writes,lookups,flush:()=>Promise.all(pending.splice(0))}
+}
+
+test('an edge hit is checked again, rebuilt with current headers and sliced only after verification',async t=>{
+  const {env,get,paths}=await harness(t)
+  const {store,writes,lookups,flush}=withCache(t,env)
+  await get(manifest)
+  assert.equal(lookups.length,0)
+  const path=a.prefix+'assets/app.js',text=a.data['assets/app.js']
+  assert.equal(await (await get(path+'?x=1')).text(),text)
+  await flush()
+  assert.equal(writes.length,1)
+  const hit=await get(path,{headers:{Cookie:'ignored',Range:'bytes=1-5'}})
+  assert.equal(hit.status,206)
+  assert.equal(await hit.text(),text.slice(1,6))
+  assert.equal(hit.headers.get('X-Chora-Delivery'),'verified-cache')
+  assert.equal(hit.headers.get('X-Chora-Arbor'),a.revision)
+  assert.equal(hit.headers.get('ETag'),'"'+hash(text)+'"')
+  assert.equal(hit.headers.get('Set-Cookie'),null)
+  assert.equal(paths().filter(v=>v===path).length,1)
+  store.set(writes[0],new Response('!'.repeat(text.length)))
+  assert.equal(await (await get(path)).text(),text)
+  await flush()
+  assert.equal(paths().filter(v=>v===path).length,2)
+  assert.equal(writes.length,2)
+  const count=lookups.length
+  await get(path,{method:'HEAD'})
+  await get(a.prefix+'assets/audio/track.mp3',{headers:{Range:'bytes=0-4'}})
+  assert.equal(lookups.length,count)
+})
+
+test('live publication changes are visible before reuse, without copying a retired document',async t=>{
+  const {env,get,paths}=await harness(t)
+  const {lookups,flush}=withCache(t,env)
+  await get(manifest)
+  assert.equal(await (await get(a.prefix)).text(),a.data['index.html'])
+  await get(a.prefix+'assets/scene.js')
+  await flush()
+  env.current=b
+  const next=await get(manifest)
+  assert.equal((await next.json()).revision,b.revision)
+  assert.equal(await (await get(b.prefix)).text(),b.data['index.html'])
+  const shared=await get(b.prefix+'assets/scene.js')
+  assert.equal(shared.headers.get('X-Chora-Arbor'),b.revision)
+  assert.equal(shared.headers.get('X-Chora-Delivery'),'verified-cache')
+  assert.equal(await shared.text(),b.data['assets/scene.js'])
+  assert(!paths().includes(b.prefix+'assets/scene.js'))
+  assert.equal(lookups.length,4)
+  assert.notEqual(lookups[0],lookups[2])
+  assert.equal(lookups[1],lookups[3])
+})
+
+test('cache maintenance never blocks delivery or supplies unchecked bytes during a failure',async t=>{
+  const {env,get}=await harness(t)
+  const {local,flush}=withCache(t,env)
+  local.match=async()=>{throw Error('disabled')}
+  local.put=async()=>{throw Error('not available')}
+  await get(manifest)
+  assert.equal(await (await get(a.prefix)).text(),a.data['index.html'])
+  await flush()
+  local.match=async()=>new Response('invalid')
+  env.answer=()=>new Response('unavailable',{status:503})
+  assert.equal((await get(a.prefix)).status,502)
 })

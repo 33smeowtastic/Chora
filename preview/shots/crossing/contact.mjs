@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {reflect} from '../ready.mjs'
 import {first,returnIndex,lensTravel} from './speed.mjs'
 
 // A shutter in metres along the active lift path, at 24 Hz. The measured
@@ -34,9 +35,9 @@ export function sweep(shot){
 // is copied once for the actual lens pass only. The cylinder still writes
 // its world depth and honours every nearer moving door, rider and fitting.
 export function coupledLens(world,lens){
-  const city={value:null},step={value:0}
+  const city={value:null},step={value:0},pane={value:new T.Vector2(0,3)}
   lens.material.uniforms={...lens.material.uniforms,submergedPlate:city,
-    lakeStep:step,contactStyle:{value:5}}
+    lakeStep:step,paneTravel:pane,contactStyle:{value:5}}
   const previous=lens.onBeforeRender
   let copies=0,prior=NaN
   lens.onBeforeRender=function(r,...args){
@@ -53,26 +54,38 @@ export function coupledLens(world,lens){
     city.value=new T.FramebufferTexture(width,height)
     city.value.minFilter=city.value.magFilter=T.LinearFilter
   }
-  // A stationary receiver arrives while the passenger is still on the
-  // platform. Use the idle interval before the first surface crossing.
+  // The fixed layout needs no live tree. Compile on boarding so the
+  // first glass frame never has to wait for a late idle callback.
   let ready
   function prepare(){
     if(ready||!world.lens?.negative)return
     const r=world.renderer
-    if(!r?.compileAsync)return
+    if(!r?.compile&&!r?.compileAsync)return
     const before=r.getRenderTarget(),target=world.lens.negative
     try{
       allocate(target)
       r.initTexture(city.value)
       r.setRenderTarget(target)
-      ready=r.compileAsync(lens,world.camera,world.scene)
-      ready.catch(()=>{ready=null})
-    }finally{r.setRenderTarget(before)}
+      const current=ready=r.compile?reflect(r,r.compile(lens,world.camera,world.scene))
+        :r.compileAsync(lens,world.camera,world.scene)
+      current.catch(()=>{if(ready===current)ready=null})
+    }catch{ready=null}finally{r.setRenderTarget(before)}
   }
   function arm(shot){
     if(!world.u.registered.value){step.value=0;prior=NaN;return}
     const t=shot.liftTime
     const dt=shot.delta
+    // Follow the *cabin*, not the eye or the timeline direction. When it
+    // stops or reverses, gravity still drains the water already carried up.
+    const glass=pane.value,y=shot.height
+    if(Number.isFinite(y)){
+      const seconds=Number.isFinite(dt)?Math.max(0,dt):0
+      const rising=y>glass.x+.00001
+      if(!Number.isFinite(prior)||y<28.4)glass.y=shot.down?3:0
+      else if(rising)glass.y=Math.max(0,glass.y-seconds*2.6)
+      else glass.y=Math.min(3,glass.y+seconds+.85*(glass.x-y))
+      glass.x=y
+    }
     // Scale for a manual stop or a partially reversed drive. Discard
     // jumps from scrubbing and do not weight by display refresh rate.
     const speed=Number.isFinite(prior)&&dt>0&&Math.abs(t-prior)<.34?
@@ -84,6 +97,7 @@ export function coupledLens(world,lens){
     city.value?.dispose()
     city.value=null;ready=null
     step.value=0
+    pane.value.set(0,3)
     prior=NaN
   }
   return {arm,clear,prepare,get copies(){return copies}}

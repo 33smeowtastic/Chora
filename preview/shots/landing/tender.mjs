@@ -140,7 +140,48 @@ export function tender(world,parent,drive){
   jaw.emit()
 }
 
+// Western dock. The catch is still rigidly tied to the rail. A separate
+// spring-mounted sight checks the car and then the open lift door. Its
+// callipers close on the original axle when the tram pulls away.
+export function lookout(elapsed,seat){
+  const t=elapsed%12.65
+  const stroke=(a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
+  const gate=stroke(.28,1.02,2.31,3.14)
+  const rail=stroke(3.58,4.34,5.06,5.93)
+  const window=stroke(6.19,7.12,8.16,8.98)
+  const comb=stroke(9.22,9.91,10.79,11.86)
+  const nod=stroke(1.18,1.52,1.64,2.16)+stroke(7.29,7.64,7.74,8.33)
+  const lean=seat*(.15*gate-.188*rail+.178*window-.089*comb)
+  const yaw=seat*(-.44*gate+.249*rail-.396*window-.263*comb)
+  const pitch=seat*(.021*gate-.221*rail+.038*window-.271*comb-.166*nod)
+  return [lean,yaw,pitch]
+}
+function westSight(world,arm){
+  // Flanged spherical bearing at the top of the rigid 325 mm stem.
+  const c=cast(world,arm,'西台 · 复核镜',p(0,0,.325),false,13,12)
+  c.turn(p(),Z,[[.004,.03],[.039,.026,'brass'],[.054,.04],[.073,.055]],'iron',16)
+  const lens=p(0,0,.152)
+  c.turn(lens,X,[[-.076,.073],[-.064,.088,'brass'],[-.056,.095],
+    [-.043,.097,'satin'],[-.036,.097],[.031,.097],[.042,.098,'brass'],
+    [.052,.099],[.061,.096],[.071,.084]],'bronze',28)
+  for(const side of [-1,1]){
+    const dir=X.clone().multiplyScalar(side)
+    c.turn(lens,dir,[[.066,.078],[.074,.081,'brass'],[.081,.076,'satin'],
+      [.083,.071,'opal'],[.085,.058,'iron'],[.091,.054,'marine'],[.093,.048,'ink'],
+      [.099,.031,'rim'],[.101,.018]],'marine',24)
+    c.bow(at(lens,dir,.08),dir,.078,.0035,'brass',24)
+    c.turn(at(at(lens,dir,.097),Z,.014).addScaledVector(Y,side*.019),dir,
+      [[0,.007],[.004,.006,'opal'],[.005,.004]],'milk',10)
+  }
+  const sight=c.emit()
+  return (s,elapsed)=>{
+    const locked=1-ramp(stops.last-s,.014,.6)
+    const [a,b,c]=lookout(elapsed,locked)
+    sight.rotation.set(a,b,c,'YXZ')
+  }
+}
 export function release(world,parent,drive){
+  let observe
   for(let end=0;end<2;end++){
     const side=end?1:-1,name=end?'西台':'东台'
     const base=seat(parent,name+' · 到站联锁',end?length-.907:2.213)
@@ -170,11 +211,17 @@ export function release(world,parent,drive){
     c.tube(coil,.007,'satin',5)
     c.emit()
     const index=cast(world,base,name+' · 入座臂',eye,false,12,10)
-    index.turn(p(),Z,[[.098,.064],[.172,.052,'satin'],[.36,.037],[.431,.081]],'iron',9)
-    index.turn(p(0,0,.477),X,[[-.072,.074],[-.053,.099],[.053,.099],[.072,.074]],'bronze',15)
-    for(const i of [-1,1])index.turn(p(0,0,.477),X.clone().multiplyScalar(i),
-      [[.067,.069],[.078,.065,'opal'],[.086,.054]],'marine',12)
+    if(!end){
+      index.turn(p(),Z,[[.098,.064],[.172,.052,'satin'],[.36,.037],[.431,.081]],'iron',9)
+      index.turn(p(0,0,.477),X,[[-.072,.074],[-.053,.099],[.053,.099],[.072,.074]],'bronze',15)
+      for(const i of [-1,1])index.turn(p(0,0,.477),X.clone().multiplyScalar(i),
+        [[.067,.069],[.078,.065,'opal'],[.086,.054]],'marine',12)
+    }else{
+      index.turn(p(),Z,[[.098,.064],[.172,.052,'satin'],[.277,.036],[.296,.042,'brass'],
+        [.306,.044],[.319,.043,'iron'],[.335,.037],[.347,.027]],'iron',16)
+    }
     const arm=index.emit()
+    if(end)observe=westSight(world,arm)
     const update=s=>{
       const gap=end?stops.last-s:s-stops.first
       arm.rotation.x=-side*(.119+1.129*ramp(gap,.018,1.82))
@@ -182,4 +229,5 @@ export function release(world,parent,drive){
     drive(arm,'catch:'+end,update)
     update(stops.first)
   }
+  return observe
 }

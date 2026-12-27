@@ -7,8 +7,8 @@ import {completeWard,retireWard} from './shots/works/ward/replace.mjs'
 import {openPassages} from './shots/fittings/passage-worker.mjs'
 import {seatSignals} from './shots/fittings/signals.mjs'
 import {relacquer} from './shots/works/lacquer.mjs'
-import {warmArbor,twist} from './shots/tree/growth.mjs'
-import {warmTree,shapeTree} from './shots/tree/root.mjs'
+import {warmArbor,twist,needsBark} from './shots/tree/growth.mjs'
+import {warmTree,shapeTree,needsHeart} from './shots/tree/root.mjs'
 import {skipSignature,settleLanding} from './shots/landing/worker.mjs'
 import {clearWaymark} from './shots/street/pier.mjs'
 import {plantBeds} from './shots/south/worker.mjs'
@@ -113,15 +113,19 @@ function fetchDistrict(part){
   if(!/^district-\d+\.bin\.gz$/.test(part.file))return readDistrict(part,false)
   return readDistrict(part,true).catch(()=>readDistrict(part,false))
 }
-async function decode(part,restoring=false,banks=false,staged=null,loaded=null) {
+async function decode(part,restoring=false,banks=false,staged=null,loaded=null,batch=null) {
+  function send(message,buffers=[]){
+    if(batch)batch.push([message,buffers])
+    else postMessage(message,buffers)
+  }
   const {buffer,columns}=loaded??await fetchDistrict(part)
   let at=0
   for(const desc of part.chunks) {
     if(skipSignature(desc)){at+=desc.size;continue}
     const tile=packet(buffer,desc,at,columns)
     // Basal stem patches address the original topology, before bridge inserts.
-    twist(tile)
-    shapeTree(tile)
+    // Tree districts never leave the owner of the two original patch sets.
+    if(!batch){twist(tile);shapeTree(tile)}
     clearWaymark(tile)
     plantBeds(tile,desc)
     settleLanding(tile)
@@ -150,7 +154,7 @@ async function decode(part,restoring=false,banks=false,staged=null,loaded=null) 
     }
     for(const piece of separateOrchard(tile)){
       const buffers=[piece.position,piece.nrm,piece.uv,piece.properties,piece.lighting,piece.ix]
-      postMessage({type:'mesh',tile:piece},buffers.map(a=>a.buffer))
+      send({type:'mesh',tile:piece},buffers.map(a=>a.buffer))
     }
     quarter(tile)
     refine(tile)
@@ -164,12 +168,57 @@ async function decode(part,restoring=false,banks=false,staged=null,loaded=null) 
     if(tile.sieve)transfer.push(tile.sieve.buffer)
     if(tile.silhouette)transfer.push(tile.silhouette.buffer)
     if(staged)staged.push([{type:'mesh',tile},transfer])
-    else postMessage({type:'mesh',tile},transfer)
+    else send({type:'mesh',tile},transfer)
   }
-  if(!staged)postMessage({type:'district',bytes:part.bytes,file:part.file})
+  if(!staged)send({type:'district',bytes:part.bytes,file:part.file})
+}
+// One optional CPU reader borrows a slot from the same bounded fetch window.
+// A completed district stays private until its turn, so mesh insertion, picking
+// and transparent draw order do not depend on network timing.
+function makeReader(restoring,banks){
+  let worker,timer,busy=false,disabled=false
+  function close(){
+    clearTimeout(timer)
+    worker?.terminate()
+    worker=null;disabled=true
+  }
+  function reserve(part){
+    if(disabled||busy||part.raw>16*1024*1024||
+      part.chunks.some(({name})=>needsBark(name)||needsHeart(name)))return null
+    try{worker??=new Worker('./unpack.mjs',{type:'module',name:'district'})}
+    catch{close();return null}
+    busy=true
+    return new Promise(resolve=>{
+      const retry=()=>{
+        if(!worker)return
+        close()
+        // Nothing from an interrupted batch has been published.
+        resolve(fetchDistrict(part))
+      }
+      timer=setTimeout(retry,25000)
+      worker.onerror=e=>{e.preventDefault();retry()}
+      worker.onmessageerror=retry
+      worker.onmessage=({data})=>{
+        if(data?.batch?.at(-1)?.[0]?.file!==part.file)return retry()
+        clearTimeout(timer)
+        // Do not retain the last result through an event closure.
+        worker.onmessage=worker.onerror=worker.onmessageerror=null
+        busy=false;resolve(data)
+      }
+      try{worker.postMessage({single:part,restoring,banks})}catch{retry()}
+    })
+  }
+  return {reserve,close}
 }
 self.onmessage=async e=>{
+  let reader
   try{
+    if(e.data.single){
+      const {single,restoring,banks}=e.data,batch=[]
+      await decode(single,restoring,banks,null,null,batch)
+      postMessage({batch},batch.flatMap(([,transfer])=>transfer))
+      return
+    }
     const parts=e.data.parts
     const restoring=completeWard(parts)
     // Keep the 20th ward as a separate archive. The adjacent replacements
@@ -180,7 +229,7 @@ self.onmessage=async e=>{
     // publish strictly in archive order. Consume any early failure in order.
     const waiting=new Map()
     function reserve(part){
-      const job=fetchDistrict(part)
+      const job=reader?.reserve(part)??fetchDistrict(part)
       job.catch(()=>{})
       waiting.set(part,job)
     }
@@ -195,6 +244,7 @@ self.onmessage=async e=>{
     wards.forEach(reserve)
     parts.slice(0,span).forEach(reserve)
     await warm
+    if(e.data.split&&typeof Worker==='function')reader=makeReader(restoring,banks)
     if(restoring){
       // Validate both compressed streams before publishing any replacements.
       // Byte progress still counts only the original district files.
@@ -211,8 +261,11 @@ self.onmessage=async e=>{
     for(let i=0;i<parts.length;i++){
       const buffer=await take(parts[i])
       if(i+span<parts.length)reserve(parts[i+span])
-      await decode(parts[i],restoring,banks,null,buffer)
+      if(buffer.batch){
+        for(const [packet,buffers] of buffer.batch)postMessage(packet,buffers)
+      }else await decode(parts[i],restoring,banks,null,buffer)
     }
     postMessage({type:'ready'})
   }catch(err){postMessage({type:'error',message:err.message})}
+  finally{reader?.close()}
 }

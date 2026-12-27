@@ -1,6 +1,25 @@
 /* The same title and mark stay in place while the scene opens. */
+/* A partially streamed document may contain only the first control. */
+html[data-arriving] #load>*{visibility:hidden}
 #load{overflow-y:auto;scrollbar-width:thin;place-items:safe center}
+#load noscript:has(p){display:block;margin:20px auto 0;text-wrap:pretty}
+#load noscript p{margin:0 0 8px;color:#d1d1d1}
+#load noscript nav{display:flex;justify-content:center;gap:24px;flex-wrap:wrap}
+#load noscript a{color:var(--bf-accent,#bff55c);display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
 #load>div{padding:32px 0;max-width:calc(100vw - 32px)}
+/* Keep the static mark in flow for its exact footprint and reduced motion. */
+#mark{position:relative}
+#mark:has(>.seed:not([hidden])) svg{visibility:hidden}
+#mark .seed,#mark .seed span{position:absolute;top:0;left:0;width:0;height:0;transform-style:preserve-3d}
+#mark .seed{left:50%;top:.5em;font-size:64px;pointer-events:none;--wire:.9;
+  transform:perspective(2.25312em) scaleY(-1) rotateZ(-.13545926rad)}
+/* A thin antialias ramp, downsampled to two device-independent pixels.
+   This keeps the 1.25-unit wire continuous even on low-density screens. */
+#mark .seed span:empty{transform-style:flat;
+  background:linear-gradient(#fff0,rgb(255 255 255 / var(--wire)),#fff0);
+  width:.49356em;left:-.24678em;height:8px;top:-4px}
+@media(max-width:710px){#mark .seed{font-size:52px;--wire:.75}}
+@media(max-height:400px){#mark .seed{font-size:44px;--wire:.65}}
 html:lang(en) #arrival-language [lang=en],html:not(:lang(en)) #arrival-language [lang=zh-CN]{display:none}
 #load #arrival-language{position:absolute;right:var(--bf-chrome-right);top:var(--bf-chrome-top);
   min-height:44px;min-width:44px;font:500 13px/44px var(--letters);color:var(--ivory)}
@@ -14,7 +33,7 @@ html:lang(en) #arrival-language [lang=en],html:not(:lang(en)) #arrival-language 
 #load .grades .primary-choice{background:var(--bf-accent,#BFF55C);color:var(--bf-accent-ink,#171a11);border-color:transparent}
 #load .line{width:100%;margin:8px auto 12px}
 #load .line #bar{background:#bff55c}
-#load .arrival-reading{display:flex;justify-content:space-between;align-items:center;color:#bcbcbc;font-size:12px}
+#load .arrival-reading{display:flex;justify-content:space-between;align-items:center;color:#bcbcbc;font-size:12px;line-height:18px}
 #load #percent{color:#f0f0f0}
 #load #issue:empty{display:none}
 #load .grades>[hidden]~#light{grid-column:2}
@@ -48,36 +67,74 @@ html:lang(en) #arrival-language [lang=en],html:not(:lang(en)) #arrival-language 
   #load .grades>:is(button,a),#exposure #filmback #simple,#load #bar{transition:none}
 }
 
-/* Remain on the water seal until the published scene has a usable reflection. */
+/* Keep only one place or passage caption, including with the chrome hidden. */
+#city:has(~ #lift-progress:not([hidden])) #travel .inscription{
+  opacity:0;visibility:hidden;transition:opacity .19s ease,visibility 0s .19s
+}
 #lift-progress{
-  position:fixed;z-index:5;left:50%;transform:translateX(-50%);
-  bottom:max(calc(var(--bf-chrome-bottom) + 116px),19dvh);
-  width:max-content;max-width:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right));
-  padding:12px 16px;border-radius:4px;background:rgb(15 15 15 / 91%);color:var(--ivory);
-  font:400 calc(13px * var(--ui-scale,1))/1.45 var(--letters);pointer-events:none;
-  align-items:center;gap:14px
+  position:fixed;z-index:5;left:var(--bf-chrome-left);bottom:calc(var(--bf-chrome-bottom) + 52px);
+  width:max-content;max-width:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right) - 142px);
+  min-height:40px;pointer-events:none;color:var(--ivory);
+  font:400 calc(clamp(19px,1.48vw,26px) * var(--ui-scale,1))/1.45 var(--nameplate);
+  align-items:center;gap:13px;opacity:0
 }
-#lift-progress:not([hidden]){display:flex;animation:lift-in .21s var(--pace)}
-#lift-progress .lift-readout{width:clamp(200px,30vw,256px);min-width:0}
-#lift-progress .lift-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-#lift-progress .lift-value{font-family:var(--figures);font-variant-numeric:tabular-nums}
-#lift-progress small{display:block;color:#cecece;font-size:calc(12px * var(--ui-scale,1))}
-#lift-progress .lift-meter{overflow:hidden;height:3px;background:#ffffff30;margin:8px 0 6px}
-#lift-progress i{display:block;height:100%;background:var(--bf-accent,#bff55c);transform-origin:left;transition:transform .21s ease}
-#lift-progress .lift-meter:not([aria-valuenow]) i{width:32%;animation:lift-search 1.65s ease-in-out infinite alternate}
-#lift-progress button{pointer-events:auto;flex:none;min-width:52px;height:44px;padding-inline:6px;border:1px solid #ffffff4a;border-radius:5px;color:inherit}
-#lift-progress button:is(:hover,:focus-visible){border-color:var(--bf-accent,#bff55c)}
-@keyframes lift-in{from{opacity:0}}
-@keyframes lift-search{from{transform:translateX(-35%)}to{transform:translateX(245%)}}
-@media(max-width:420px){
-  #lift-progress{flex-direction:column;gap:8px}
-  #lift-progress button{width:100%}
-  :root[data-large-text] #lift-progress .lift-readout{width:min(240px,calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right) - 32px))}
+#lift-progress:not([hidden]){display:flex;opacity:1}
+#lift-progress .lift-task{
+  min-width:0;letter-spacing:.075em;text-wrap:balance;
+  text-shadow:0 1px 3px #090909,0 2px 12px #090909,0 1px 24px #090909
 }
-@media(max-height:505px){
-  #lift-progress{bottom:auto;top:calc(var(--bf-chrome-top) + 50px);padding-block:9px}
+:lang(en) #lift-progress .lift-task{font-family:Georgia,serif;letter-spacing:.018em}
+#lift-progress [role=progressbar]{
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap
 }
-@media(prefers-reduced-motion:reduce){
-  #lift-progress:not([hidden]),#lift-progress .lift-meter i{animation:none!important;transition:none}
-  #lift-progress .lift-meter:not([aria-valuenow]) i{visibility:hidden}
+#lift-progress button{
+  position:fixed;right:var(--bf-chrome-right);bottom:calc(var(--bf-chrome-bottom) + 52px);
+  pointer-events:auto;flex:none;min-width:80px;height:44px;padding-inline:12px;
+  font:500 calc(13px * var(--ui-scale,1))/1 var(--letters);color:inherit;
+  border:1px solid #ffffff36;border-radius:8px;background:rgb(17 17 17 / .88);
+  transition:color .18s var(--pace),border-color .18s var(--pace)
 }
+#lift-progress[hidden] button{pointer-events:none;visibility:hidden}
+#lift-progress button:is(:hover,:focus-visible){color:var(--bf-accent,#bff55c);border-color:currentColor}
+@media(max-width:760px),(max-height:520px){
+  #lift-progress{font-size:calc(15px * var(--ui-scale,1));gap:9px;min-height:44px}
+  #lift-progress .lift-task{letter-spacing:.024em}
+}
+@media(orientation:portrait) and (max-width:760px){
+  #lift-progress{bottom:calc(var(--bf-chrome-bottom) + 48px)}
+}
+@media(max-width:465px){
+  #lift-progress{max-width:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right) - 113px)}
+  :root[data-large-text] #lift-progress{
+    bottom:calc(var(--bf-chrome-bottom) + 110px);
+    max-width:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right))
+  }
+}
+@media(max-width:380px){
+  #lift-progress{font-size:calc(14px * var(--ui-scale,1));gap:7px}
+}
+/* Centre the reading on the lens, without transforming the containing block
+   of the fixed down action. Past the seal the ordinary caption stays below. */
+:root #lift-progress[data-stage="mirror"]{
+  inset:0;margin:auto;height:max-content;min-height:0;padding:.52em 1.2em;
+  max-width:calc(100% - 2 * max(var(--bf-chrome-left),var(--bf-chrome-right)));
+  font-size:calc(clamp(16px,min(1.42vw,2.66vh),36px) * var(--ui-scale,1))
+}
+#lift-progress[data-stage="mirror"] .lift-task{
+  text-align:center;white-space:nowrap;letter-spacing:.064em;padding-inline-start:.064em;
+  font-weight:500;color:#fff7e6;
+  text-shadow:0 1px 4px #000,0 1px 14px #000,0 1px 32px #000,0 0 .32em #ffe4b852
+}
+#lift-progress[data-stage="mirror"]:lang(en) .lift-task{
+  font-size:clamp(14px,1em,min(5.9vw,5.2vh));letter-spacing:.018em;padding-inline-start:.018em
+}
+/* Shade just the ink against the moving gold, leaving both rims in view. */
+#lift-progress[data-stage="mirror"]::before{
+  content:"";position:absolute;z-index:-1;inset:0;
+  background:radial-gradient(ellipse 50% 49%,#010205bc 4%,#01020584 54%,#01020500 100%)
+}
+@media(prefers-reduced-motion:no-preference){
+  #lift-progress{transition:opacity .27s ease,display .27s allow-discrete}
+  #lift-progress:not([hidden]){animation:lift-in .51s ease both}
+}
+@keyframes lift-in{0%,24%{opacity:0}100%{opacity:1}}

@@ -1,5 +1,5 @@
 import { installCodecs } from './codecs.mjs'
-import { AnimationMixer, Group, Mesh, Material } from 'three'
+import { AnimationMixer, Group, Mesh, Material, FileLoader } from 'three'
 import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js'
 import { paintCostume } from '../occlusion.mjs'
 import { createGait } from './motion.mjs'
@@ -293,16 +293,29 @@ export function assemble(city, assets, scale = castScale, loadReveal = null) {
 
 export async function loadCompanions(city, progress=()=>{}) {
   const loader = new GLTFLoader()
-  const codecs = await installCodecs(loader, city.renderer)
+  const decoding = installCodecs(loader, city.renderer)
+  // Start both downloads in the same tick as the workshop. Its cat uses
+  // the same FileLoader request but parses a separate skeleton. Only the
+  // GLB parser needs to wait for Meshopt and the native texture decoder.
+  const loading = Promise.allSettled(cast.map(async(id,i)=>{
+    const uri = new URL('./'+id+'.glb', import.meta.url)
+    const report = e=>{if (e.total) progress(i,.94*Math.min(1,e.loaded/e.total))}
+    let asset
+    if (uri.protocol==='file:'){
+      await decoding
+      asset=await loader.loadAsync(uri.href,report)
+    }else{
+      const file=new FileLoader(loader.manager).setResponseType('arraybuffer')
+      const data=await file.loadAsync(uri.href,report)
+      await decoding
+      asset=await loader.parseAsync(data,new URL('.',uri).href)
+    }
+    progress(i,1)
+    return asset
+  }))
+  const codecs=await decoding
   try{
-    const loaded = await Promise.allSettled(cast.map(async(id,i)=>{
-      const uri = new URL('./'+id+'.glb', import.meta.url)
-      const asset = await loader.loadAsync(uri.href,e=>{
-        if (e.total) progress(i,.94*Math.min(1,e.loaded/e.total))
-      })
-      progress(i,1)
-      return asset
-    }))
+    const loaded=await loading
     const error=loaded.find(x=>x.status==='rejected')
     if(error)throw error.reason
     const assets=loaded.map(x=>x.value)

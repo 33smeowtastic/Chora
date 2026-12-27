@@ -30,6 +30,7 @@ export async function warmTree(path=url){
   ready=await prior.promise
   return ready.size
 }
+export function needsHeart(name){return !ready||ready.has(name)}
 export function shapeTree(tile){
   check(ready,'call warmTree() first')
   const {name,center}=tile.desc

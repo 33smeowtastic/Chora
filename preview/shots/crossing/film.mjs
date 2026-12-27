@@ -1,7 +1,7 @@
-// Same GLSL as Clarity. Local copy of the lower colour attachment,
-// the live upper receiver, and the physical depth of the curved window.
+// node the scene authoring tools --film-only
 export const lakeGLSL=String.raw`
 uniform float lakeStep;
+uniform vec2 paneTravel;
 uniform sampler2D submergedPlate;
 uniform float contactStyle;
 
@@ -46,7 +46,7 @@ uniform float contactStyle;
                  +.006*sin(43.*p.x-33.*p.y-3.*seconds)+.004*cos(56.*p.y+73.*p.x+3.02*seconds);
           float bearing=atan(axis.y,axis.x);
           float tide=swell(p*5.+vec2(.92,-.89)*seconds);
-          float surge=smoothstep(-1.25,-.08,runout)*(1.-smoothstep(.32,1.59,runout));
+          float surge=1.-.5*(smoothstep(.08,1.25,abs(runout))+smoothstep(.32,1.59,abs(runout)));
           float chop=.029*sin(17.*bearing+seconds*2.13)+.017*cos(53.*bearing+3.465*seconds)
                    +.053*sin(10.*bearing-1.37*seconds)+.074*(tide-.538);
           // A contact wave runs out from each pilaster. Most of the glass
@@ -99,7 +99,13 @@ float seam=distant-shoreRise/bankRange+.216*rippleView+.0067*(tide-.462);
       draining*=inAir;
     }
     float dripT=seconds*.291;
-          vec2 droplet=vec2(bearing1*48.,(world.y+.044*sin(bearing*101.))*6.49+seconds*.231);
+          float glassY=world.y-paneTravel.x;
+          float runoff=1.-smoothstep(.62,2.12,.85*max(0.,h)+paneTravel.y);
+          float azimuth=atan(p.y+23.63,p.x+45.20);
+          float suspended=runoff+(1.-runoff)*(1.-smoothstep(.03,.32,h));
+          ribbons*=suspended;
+          draining*=suspended;
+          vec2 droplet=vec2(azimuth*48.,(glassY+.028*sin(azimuth*101.))*6.49+seconds*.231);
           float column=salt(vec2(floor(droplet.x),1.));
           droplet.y+=dripT*(.18+1.36*column)+2.*column;
           vec2 cell=floor(droplet);
@@ -112,7 +118,7 @@ float seam=distant-shoreRise/bankRange+.216*rippleView+.0067*(tide-.462);
           float spot=(1.-smoothstep(amp-.009,amp+.011,radialD))*smoothstep(.31,.683,bead);
           float sparkle=(1.-smoothstep(.01,.071,length(dx+vec2(.39,-.45)*amp)))*spot;
 
-    if(contactStyle>2.5){spot*=inAir;sparkle*=inAir;}
+    if(contactStyle>2.5){spot*=inAir*runoff*.64;sparkle*=inAir*runoff*.48;}
     vec2 tangent=vec2(dx.x,dx.y*1.42);
           vec2 bend=vec2(chop+.206*(f-.5),.382*cos(bearing*17.+seconds*3.2)+.136*grain)
                      *(.0045*draining+.029*meniscus)+tangent*spot*.218;
@@ -206,8 +212,96 @@ float seam=distant-shoreRise/bankRange+.216*rippleView+.0067*(tide-.462);
     }
     float shoreLine=smoothstep(-.017,.023,sH+.006*(f-.5));
     float horizon=mix(shoreLine,1.,shallows);
+    // Fold a finite depth of the lake back over the cylindrical pane.
+    // The two faces share a moving crest. A ray can cross the same crest
+    // from either side, including when the drive stops or reverses.
+    float roll=0.,underLip=0.,overLip=0.,skim=0.;
+    if(abs(opticalDepth)<1.31&&abs(h)<.49){
+      float contact=(1.-smoothstep(.39,1.31,abs(opticalDepth)))
+                   *(1.-smoothstep(.31,.49,abs(h)))*(1.-lock);
+      float phase=9.*bearing-1.46*seconds+1.23*(tide-.5);
+      float gather=sin(phase);
+      float twist=cos(phase+.81*gather);
+      float radius=0.0890+.034*posts+.032*spill+.015*gather;
+      // Keep fine capillaries on the wet edge. Their slopes must not
+      // shatter the image of the crown in the body of the fold.
+      float q=(y+.22*(h-y)+.62*ripple+.024*gather+.027*posts*spill)/radius;
+      float lip=q+.56+.13*twist;
+      roll=contact*exp(-q*q);
+      underLip=contact*exp(-3.7*lip*lip)*(.69+.31*twist)*0.5300;
+      overLip=roll*smoothstep(-.18,.34,q)*(.12+.11*spill);
+      // Differential of the curved section projected into the same lens.
+      // The near face bends the flooded city, the full thickness bends
+      // the live transmitted crown back under the waterline.
+      vec2 face=vec2(.34*twist-.26*q*gather,-1.7800*q+.21*twist);
+      vec2 warp=vec2(projectionMatrix[0][0],projectionMatrix[1][1])
+               *(.5*radius/max(.41,radial))*face*roll*(1.-.67*spot);
+      warp*=inversesqrt(1.+dot(warp,warp)*276.);
+      vec2 edgeFade=smoothstep(vec2(.002),vec2(.07),min(uv,1.-uv));
+      refractOffset+=.23*warp*edgeFade;
+      lakeBend+=.77*warp;
+      // Only the facets sweeping through the reflection lobe catch light.
+      float glancing=smoothstep(.48,.99,twist+.19*spill-.08);
+      float arc=q-.21-.24*gather;
+      skim=contact*glancing*exp(-8.6*arc*arc);
+    }
+    float sheet=0.,pearl=0.,wetFocus=0.,glint=0.;
+    if(abs(opticalDepth)<2.78&&h>-.37&&h<2.83){
+      float alpha=(1.-lock)*(1.-smoothstep(2.3,2.78,abs(opticalDepth)));
+      float theta=azimuth;
+      vec2 slope=vec2(projectionMatrix[0][0],projectionMatrix[1][1])*.5/max(.41,radial);
+      // A sheet thins first in the middle of a pane. Distinct drainage
+      // channels return the far view at different times across a single ray fan.
+      if(h<1.14){
+        float crest=theta*13.+1.24*seconds;
+        float flute=theta*29.-.69*seconds+.74*sin(crest)+h*2.32;
+        float lobes=sin(flute);
+        float thick=.5+.26*sin(crest)+.22*lobes;
+        float head=.265+.34*thick+.16*posts+.095*channel;
+        float wetted=h+.023*lobes+.013*run;
+        sheet=alpha*smoothstep(-.32,-.026,wetted)*(1.-smoothstep(.071,head,wetted));
+        float ripplePath=12.*h+.85*sin(crest)-.557*seconds;
+        vec2 tilt=vec2(cos(flute)*.52+.37*sin(flute*2.+ripplePath),
+                       sin(ripplePath)*.64+.265*cos(2.1*ripplePath+flute));
+        tilt*=.074+.042*thick;
+        // Suppress fine pinpricks until the sheet breaks.
+        spot*=1.-.87*sheet;
+        sparkle*=1.-.97*sheet;
+        lakeBend+=slope*tilt*sheet;
+        wetFocus=sheet*(.58+.42*thick);
+      }
+      if(h>.024){
+        // 37 sectors meet across the back seam. Drops run in narrow paths
+        // and accelerate as they join. Soften both shoulders of each lens.
+        float arc=(theta+3.14159265)*5.8887329;
+        float gutter=mod(floor(arc),37.);
+        float speed=salt(vec2(gutter,41.));
+        float elapsed=.38*seconds;
+        float lift=glassY;
+        vec2 cellUV=vec2(arc,2.16*lift+elapsed*(.18+1.93*speed*speed)+11.*speed);
+        vec2 beadId=vec2(gutter,floor(cellUV.y));
+        float size=salt(beadId+vec2(8.61,32.5));
+        vec2 center=.5+.43*(vec2(salt(beadId+3.1),salt(beadId+7.5))-.5);
+        vec2 u=fract(cellUV)-center;
+        u.y*=.92-.26*speed;
+        u.x*=1.+.91*max(0.,u.y);
+        float radius=.065+.068*speed+.049*(size-.77);
+        vec2 dxy=u/max(.06,radius);
+        float r2=dot(dxy,dxy)*(1.+.11*dxy.y+.06*dxy.x);
+        float born=smoothstep(.024,.31,h)*(1.-smoothstep(1.17,2.76,h));
+        pearl=alpha*smoothstep(.68,.91,size)*(1.-smoothstep(.18,1.91,r2))*born;
+        pearl*=runoff*(1.-.78*sheet);
+        if(pearl>.001){
+          lakeBend-=slope*vec2(.063,.084)*dxy*pearl;
+          vec2 light=dxy-vec2(-.31,.38);
+          glint=pearl*exp(-3.3*dot(light,light));
+          wetFocus=max(wetFocus,1.08*sqrt(pearl));
+        }
+      }
+    }
+    float scatter=wetFocus>0.?log2(1.+min(pixelGrid.x,pixelGrid.y)*.018*wetFocus*wetFocus):0.;
     vec3 amber=transmitted(uv,refractOffset+lakeBend,
-      (.169*draining+meniscus*.496+spot*.325+.169*volume)*(1.-lock));
+      max(scatter,(.169*draining+meniscus*.496+spot*.325+.169*volume)*(1.-lock)));
     vec2 d=clamp(uv+refractOffset,vec2(.002),vec2(.998));
     vec3 jade=texture2D(submergedPlate,d).rgb;
     vec2 dir2=normalize(refractOffset+vec2(.00001,.00006))*(.27+1.53*meniscus+.65*volume)/pixelGrid;
@@ -252,6 +346,9 @@ float seam=distant-shoreRise/bankRange+.216*rippleView+.0067*(tide-.462);
       high=mix(high*lakeGain,bounce*vec3(.63,.78,.762)+vec3(.019,.054,.064),
                ceiling*border*gleam*mix(.61,lakeReturn,wetLens));
       horizon=mix(smoothstep(-.019,.026,sH+.007*little),1.,shallows);
+      horizon=mix(horizon,1.,underLip)*(1.-overLip);
+      float incident=dot(mix(amber,sun,.66*border),vec3(.2126,.7152,.0722));
+      skim*=.18+.82*smoothstep(.036,.62,incident);
     }
     vec3 c=mix(low,high,horizon);
     vec3 shade=c*vec3(.362,.754,.817)+vec3(.024,.116,.144);
@@ -263,14 +360,30 @@ float seam=distant-shoreRise/bankRange+.216*rippleView+.0067*(tide-.462);
     vec3 refracted=c*vec3(.395,.771,.826)+midTide*(.301+.133*path);
     float waterColumn=back*(.42+density*.53+.124*path);
     c=mix(c,refracted,clamp(waterColumn,0.,.968));
-    c+=midTide*meniscus*(.31+.265*spill);
-    float thread=exp(-17569.*h*h);
-          float lace=exp(-832.*(h-.012*f)*(h-.012*f));
+    // A wet glint borrows its value from the existing light on the shore.
+    float rim=glint*(.039+.17*clamp(dot(amber,vec3(.2126,.7152,.0722)),0.,1.));
+    c+=rim*vec3(.94,.965,1.)*(1.-c);
+    c+=midTide*meniscus*(.31+.265*spill)*(1.-.66*roll);
+    // Match the variance of a box shutter and a pixel to each Gaussian.
+    // A wider footprint lowers its peak by exactly the same factor.
+    float thread=0.,lace=0.,trough=0.;
+    if(abs(h)<.24){
+      float pixel=2.*radial/(projectionMatrix[1][1]*pixelGrid.y);
+      float stroke=lakeStep*1.0000;
+      float v=(pixel*pixel+stroke*stroke)/6.;
+      vec3 k=vec3(17569.,832.,1301.);
+      vec3 gain=inversesqrt(1.+k*v);
+      vec3 offset=vec3(h,h-.012*f,h-.029)*gain;
+      vec3 footprint=gain*exp(-k*offset*offset);
+      thread=footprint.x;
+      lace=footprint.y;
+      trough=footprint.z;
+    }
           float bubbles=smoothstep(.629,.883,f+.61*grain)*lace*(.21+.86*posts);
-          c*=1.-.37*exp(-1301.*(h-.029)*(h-.029))*(1.-.631*tide);
+          c*=1.-.37*trough*(1.-.631*tide)*(1.-.46*roll);
           c+=vec3(.063,.096,.099)*ribbons*run*(1.-lock);
           c+=(1.-c)*vec3(.978,1.,.972)*min(1.,
-               (.067+.287*posts+.19*grain)*thread+.054*lace+.71*bubbles
+               (.067+.287*posts+.19*grain)*thread+.054*lace+.71*bubbles+0.4600*skim
               +(.084*spot+.639*sparkle)*(1.-lock)*(.4+.6*film));
           vec4 clip=projectionMatrix*viewMatrix*vec4(world,1.);
           gl_FragDepth=.5+.5*clip.z/clip.w;

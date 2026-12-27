@@ -16,7 +16,9 @@ function select(next,persist=false){
 }
 let stored
 try{stored=localStorage.getItem(storageKey)}catch{}
-select(stored)
+const arrival=document.getElementById('arrival-language')
+select(arrival?.onclick?root.lang:stored)
+if(arrival)arrival.onclick=()=>select(root.lang==='en'?'zh-CN':'en',true)
 for(const button of choices)button.addEventListener('click',()=>select(button.dataset.language,true))
 window.addEventListener('storage',e=>{
   if(e.key===storageKey||e.key===null)select(e.newValue)

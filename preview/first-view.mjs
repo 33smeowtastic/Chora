@@ -138,8 +138,8 @@ export async function firstView(world,notify){
       group(cover.filter(Boolean),camera,lens.negative,scene)
       camera.layers.mask=previous
     }
-    group(main,camera,lens.negative,scene)
     group(staticDepth,shade.sun.camera,shade.sun.target,scene)
+    group(main,camera,lens.negative,scene)
     group(castDepth,shade.cast.camera,shade.cast.target,scene)
     if(world.hasPort){
       const c=surfaceView.cam
@@ -187,6 +187,7 @@ export async function firstView(world,notify){
   // Upload existing image sources between polls so the first real binding
   // doesn't need to synchronously upload every atlas in the same task.
   const queue=[...textures].sort((a,b)=>(b.image?.width||0)-(a.image?.width||0))
+  const shadowPrograms=[...r.properties.get(depthMaterial)?.programs?.values()??[]]
   const total=programs.size+queue.length
   const progress=n=>linked?notify(total+n,total*2):notify(n,total)
   progress(0)
@@ -200,10 +201,35 @@ export async function firstView(world,notify){
       programs.delete(p)
       if(performance.now()-start>7)break
     }
+    // Once depth is linked, use the remaining program polls to submit
+    // the only fixed shadow, before sectors.draw can crop the streets.
+    if(!shade.ready&&shadowPrograms.length&&shadowPrograms.every(p=>!programs.has(p))){
+      shade.fixed()
+      performance.mark('chora:sun')
+    }
     while(queue.length&&performance.now()-start<6)r.initTexture(queue.pop())
     progress(total-programs.size-queue.length)
     if(world.broken)throw Error(world.broken)
   }
+}
+
+// A linked shader and an enqueued street are not yet a displayed frame.
+// Poll this one submission without synchronously draining the renderer.
+// The timeout is only an escape for a driver with non-signalling fences.
+export async function openingReady(gl){
+  if(!gl?.fenceSync||!gl.clientWaitSync)return
+  const token=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+  if(!token)return
+  try{
+    gl.flush()
+    const begin=performance.now()
+    while(performance.now()-begin<3800){
+      await next()
+      if(gl.isContextLost())return
+      const state=gl.clientWaitSync(token,0,0)
+      if(state!==gl.TIMEOUT_EXPIRED)return
+    }
+  }finally{gl.deleteSync(token)}
 }
 
 // The shop lies just outside the initial portrait cone. ANGLE may still
