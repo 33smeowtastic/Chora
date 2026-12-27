@@ -44,7 +44,7 @@ async function harness(t){
   })
   const get=(path,options={})=>{
     const req=new Request(base+path,options)
-    return servePortal(req,new URL(req.url),{ORIGIN:'https://ignored.invalid/'})
+    return servePortal(req,new URL(req.url),{ORIGIN:'https://ignored.invalid/',ASSETS:env.assets},env.cache)
   }
   return {get,calls,env,mock,paths:()=>calls.map(v=>v.path)}
 }
@@ -233,4 +233,104 @@ test('in-flight budget sheds excess work before allocating and recovers after fa
   }finally{released.resolve()}
   assert.equal((await first).status,502)
   assert.equal((await get(key)).status,502)
+})
+
+const geometry='grove/b78-geometry.bin.gz'
+async function segmented(t){
+  const tap=await harness(t),{env}=tap
+  const data=a.data[geometry],pieces=[data.subarray(0,8),data.subarray(8,16),data.subarray(16)]
+  const parts=pieces.map(b=>({bytes:b.length,sha256:hash(b)})),seen=[]
+  env.cache={...a.doc.files.find(e=>e.path===geometry),parts}
+  env.assets={async fetch(request){
+    const url=new URL(request.url)
+    assert.equal(url.origin,new URL(base).origin)
+    assert.equal(url.search,'')
+    assert.equal(request.headers.get('Cookie'),null)
+    assert.equal(request.headers.get('Range'),null)
+    assert.equal(request.headers.get('Accept-Encoding'),'identity')
+    assert.equal(request.redirect,'manual')
+    const i=parts.findIndex(p=>url.pathname==='/_parts/'+p.sha256+'.bin')
+    assert(i>=0)
+    seen.push(i)
+    return await env.alter?.(i,pieces[i])??new Response(pieces[i])
+  }}
+  return {...tap,seen,data}
+}
+test('one version-pinned geometry response, verified incrementally, no forwarded session',async t=>{
+  const {get,paths,seen,data}=await segmented(t)
+  const r=await get(a.prefix+geometry+'?client=ignored',{headers:{Cookie:'x=a'}})
+  assert.deepEqual(seen,[0])
+  assert.equal(r.headers.get('X-Chora-Delivery'),'segments')
+  assert.equal(r.headers.get('X-Chora-Arbor'),a.revision)
+  assert.equal(r.headers.get('ETag'),'"'+hash(data)+'"')
+  assert.equal(r.headers.get('Content-Length'),String(data.length))
+  assert.equal(r.headers.get('Content-Encoding'),null)
+  assert.equal(r.headers.get('Content-Type'),'application/gzip')
+  assert.deepEqual(Buffer.from(await r.arrayBuffer()),data)
+  assert.deepEqual(seen,[0,1,2])
+  assert.deepEqual(paths(),[a.prefix+manifest])
+  assert.equal((await get(b.prefix+geometry)).headers.get('X-Chora-Delivery'),'segments')
+  const script=await get(b.prefix+'assets/app.js')
+  assert.equal(await script.text(),b.data['assets/app.js'])
+  assert.equal(paths().at(-1),b.prefix+'assets/app.js')
+})
+test('ranges verify whole intersecting segments and never fetch unrelated ones',async t=>{
+  const {get,seen,data}=await segmented(t)
+  const path=a.prefix+geometry
+  const head=await get(path,{method:'HEAD'})
+  assert.equal(head.body,null)
+  assert.equal((await get(path,{headers:{'If-None-Match':head.headers.get('ETag')}})).status,304)
+  assert.equal((await get(path,{headers:{Range:'bytes=15000-'}})).status,416)
+  assert.deepEqual(seen,[])
+  const r=await get(path,{headers:{Range:'bytes=7-13'}})
+  assert.equal(r.status,206)
+  assert.equal(r.headers.get('Content-Range'),'bytes 7-13/'+data.length)
+  assert.deepEqual(Buffer.from(await r.arrayBuffer()),data.subarray(7,14))
+  assert.deepEqual(seen,[0,1])
+  seen.length=0
+  assert.deepEqual(Buffer.from(await (await get(path,{headers:{Range:'bytes=-2'}})).arrayBuffer()),data.subarray(-2))
+  assert.deepEqual(seen,[2])
+})
+test('a new publisher asset needs no city update, and mismatched metadata is ignored',async t=>{
+  const {get,env,seen,paths,data}=await segmented(t)
+  const newer=edition('C',{[geometry]:gzipSync('a new tree')})
+  env.answer=async path=>path===newer.prefix+manifest?Response.json(newer.doc):
+    path===newer.prefix+geometry?new Response(newer.data[geometry]):null
+  const r=await get(newer.prefix+geometry)
+  assert.equal(r.headers.get('X-Chora-Delivery'),null)
+  assert.equal(r.headers.get('X-Chora-Arbor'),newer.revision)
+  assert.deepEqual(Buffer.from(await r.arrayBuffer()),newer.data[geometry])
+  const original=env.cache
+  for(const wrong of [{sha256:'b'.repeat(64)},{bytes:20},{path:'other'},{parts:original.parts.slice(1)}]){
+    env.cache={...original,...wrong}
+    assert.deepEqual(Buffer.from(await (await get(a.prefix+geometry)).arrayBuffer()),data)
+    assert.equal(paths().at(-1),a.prefix+geometry)
+  }
+  assert.deepEqual(seen,[])
+})
+test('incomplete or substituted segments can fall back only before delivery',async t=>{
+  const {get,env,seen,paths,data}=await segmented(t)
+  const key=a.prefix+geometry
+  for(const bad of [new Response(null,{status:404}),new Response(data.subarray(0,7)),new Response(new Uint8Array(8)),new Response(data.subarray(0,8),{headers:{'Content-Encoding':'gzip'}})]){
+    env.alter=i=>i===0?bad:null
+    const r=await get(key)
+    assert.equal(r.headers.get('X-Chora-Delivery'),null)
+    assert.deepEqual(Buffer.from(await r.arrayBuffer()),data)
+    assert.equal(paths().at(-1),key)
+  }
+  const count=paths().length
+  seen.length=0
+  env.alter=(i,b)=>i===1?new Response(new Uint8Array(b.length)):null
+  const r=await get(key)
+  const reader=r.body.getReader()
+  assert.deepEqual(Buffer.from((await reader.read()).value),data.subarray(0,8))
+  await assert.rejects(reader.read())
+  assert.equal(paths().length,count)
+  assert.deepEqual(seen,[0,1])
+})
+test('cancelling the response also stops later reads',async t=>{
+  const {get,seen}=await segmented(t)
+  const r=await get(a.prefix+geometry)
+  await r.body.cancel()
+  assert.deepEqual(seen,[0])
 })

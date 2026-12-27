@@ -60,7 +60,7 @@ html:lang(en) #arrival-language [lang=en],html:not(:lang(en)) #arrival-language 
 #lift-progress:not([hidden]){display:flex;animation:lift-in .21s var(--pace)}
 #lift-progress .lift-readout{width:clamp(200px,30vw,256px);min-width:0}
 #lift-progress .lift-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-#lift-progress .lift-value{font-variant-numeric:tabular-nums}
+#lift-progress .lift-value{font-family:var(--figures);font-variant-numeric:tabular-nums}
 #lift-progress small{display:block;color:#cecece;font-size:calc(12px * var(--ui-scale,1))}
 #lift-progress .lift-meter{overflow:hidden;height:3px;background:#ffffff30;margin:8px 0 6px}
 #lift-progress i{display:block;height:100%;background:var(--bf-accent,#bff55c);transform-origin:left;transition:transform .21s ease}
@@ -69,6 +69,11 @@ html:lang(en) #arrival-language [lang=en],html:not(:lang(en)) #arrival-language 
 #lift-progress button:is(:hover,:focus-visible){border-color:var(--bf-accent,#bff55c)}
 @keyframes lift-in{from{opacity:0}}
 @keyframes lift-search{from{transform:translateX(-35%)}to{transform:translateX(245%)}}
+@media(max-width:420px){
+  #lift-progress{flex-direction:column;gap:8px}
+  #lift-progress button{width:100%}
+  :root[data-large-text] #lift-progress .lift-readout{width:min(240px,calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right) - 32px))}
+}
 @media(max-height:505px){
   #lift-progress{bottom:auto;top:calc(var(--bf-chrome-top) + 50px);padding-block:9px}
 }

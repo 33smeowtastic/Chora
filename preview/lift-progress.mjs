@@ -53,7 +53,7 @@ export function liftDisplay(read,leave){
       // Only stage changes are announced. The meter can be read on demand.
       if(text.textContent!==title)text.textContent=title
       const note=s.entering?caption('即将进入枝间','Entering the grove'):
-        caption('就绪后自动上行','The lift will continue automatically')
+        caption('就绪后自动上行','Lift resumes when ready')
       if(detail.textContent!==note)detail.textContent=note
       if(bar.getAttribute('aria-label')!==title)bar.setAttribute('aria-label',title)
       if(determinate&&!s.posed){

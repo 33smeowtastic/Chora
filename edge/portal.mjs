@@ -37,20 +37,22 @@ async function sha(data){
 // contains gzip data. Never copy an upstream content coding onto that file.
 let reserved=0
 const busy=new Error('Busy')
-async function read(key,item){
+async function read(key,item,local=null){
   const cap=item?.bytes??MiB
   if(reserved+cap>48*MiB)throw busy
   reserved+=cap
   const abort=new AbortController()
-  const timer=setTimeout(()=>abort.abort(),item?25000:5000)
+  const timer=setTimeout(()=>abort.abort(),local?7500:item?25000:5000)
   let reader
   try{
-    const result=await fetch(upstream+key,{method:'GET',redirect:'manual',credentials:'omit',cache:'no-store',
-      headers:{'Accept-Encoding':'identity'},signal:abort.signal})
+    const init={method:'GET',redirect:'manual',credentials:'omit',headers:{'Accept-Encoding':'identity'},signal:abort.signal}
+    const result=local?await local.assets.fetch(new Request(new URL(key,local.origin),init)):
+      await fetch(upstream+key,{...init,cache:'no-store'})
     reader=result.body?.getReader()
     ensure(result.status===200&&!result.redirected&&reader&&!result.headers.has('Content-Range'))
     const length=result.headers.get('Content-Length')
     const plain=!result.headers.has('Content-Encoding')
+    if(local)ensure(plain)
     if(plain&&length!==null)ensure(/^\d+$/.test(length)&&+length<=cap&&(!item||+length===cap))
     const data=new Uint8Array(plain&&length!==null?+length:cap)
     let offset=0
@@ -123,7 +125,50 @@ async function discover(){
   }
 }
 
-export async function servePortal(request,url,env){
+// This optional index is made from the same bytes as one published file.
+// No path from a request or manifest is used as a local asset address.
+// Check each whole piece before sending even a single byte of a Range.
+async function accelerated(assets,origin,cache,item,start,end){
+  if(!assets||!cache||item.path!=='grove/b78-geometry.bin.gz'||
+    item.path!==cache.path||item.bytes!==cache.bytes||item.sha256!==cache.sha256||
+    !Array.isArray(cache.parts)||!cache.parts.length||cache.parts.length>16)return null
+  let offset=0
+  const pending=[]
+  for(const part of cache.parts){
+    if(!hex.test(part.sha256)||!Number.isSafeInteger(part.bytes)||part.bytes<1||part.bytes>2*MiB)return null
+    if(start<offset+part.bytes&&end>=offset)pending.push({
+      part,lo:Math.max(0,start-offset),hi:Math.min(part.bytes,end+1-offset)
+    })
+    offset+=part.bytes
+  }
+  if(offset!==item.bytes||!pending.length)return null
+  async function next(){
+    const {part,lo,hi}=pending.shift()
+    const data=await read('/_parts/'+part.sha256+'.bin',part,{assets,origin})
+    return data.subarray(lo,hi)
+  }
+  // Before the headers go out the publisher remains a safe fallback. After
+  // that, any broken piece fails this stream; never splice in another file.
+  let first
+  try{first=await next()}catch(error){if(error===busy)throw error;return null}
+  let stopped=false
+  const input=new ReadableStream({
+    async pull(controller){
+      const chunk=first??await next()
+      first=null
+      if(stopped)return
+      controller.enqueue(chunk)
+      if(!pending.length)controller.close()
+    },
+    cancel(){stopped=true;first=null;pending.length=0}
+  },{highWaterMark:0})
+  if(typeof FixedLengthStream==='undefined')return input
+  const {readable,writable}=new FixedLengthStream(end-start+1)
+  input.pipeTo(writable).catch(()=>{})
+  return readable
+}
+
+export async function servePortal(request,url,env,cache=null){
   const head=request.method==='HEAD'
   if(!head&&request.method!=='GET')return empty(405,{Allow:'GET, HEAD'})
   const path=url.pathname
@@ -164,7 +209,12 @@ export async function servePortal(request,url,env){
     if(status===206)headers['Content-Range']='bytes '+start+'-'+end+'/'+item.bytes
     headers['Content-Length']=String(end-start+1)
     const key=revision+'/'+(name==='index.html'?'':name)
-    const body=head?null:(await read(key,item)).subarray(start,end+1)
+    let body=null
+    if(!head){
+      body=await accelerated(env.ASSETS,url.origin,cache,item,start,end)
+      if(body)headers['X-Chora-Delivery']='segments'
+      else body=(await read(key,item)).subarray(start,end+1)
+    }
     return new Response(body,{status,headers,encodeBody:'manual'})
   }catch(error){
     return error===busy?empty(503,{'Retry-After':'1'}):empty(502)

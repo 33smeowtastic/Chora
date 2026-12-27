@@ -42,9 +42,16 @@ export function leaveShuttle(){
 }
 
 export function closeArbor(frame){
+  const parent=frame.parentNode,next=frame.nextSibling
+  const mounted=parent&&frame.hasAttribute('src')
+  // Destroy the abandoned browsing context before aborting its input.
+  // Navigating it to about:blank lets the old loader start a fallback while
+  // the navigation is still pending. Reuse the node and its event bindings.
+  if(mounted)frame.remove()
+  frame.removeAttribute('src')
   leaveShuttle()
   delete frame.choraJoinCrown
-  frame.removeAttribute('src')
+  if(mounted)parent.insertBefore(frame,next)
 }
 
 export async function openArbor(frame,grade,retry){

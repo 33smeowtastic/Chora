@@ -10,14 +10,14 @@ const empty=(status,headers)=>new Response(null,{status,headers:{
   'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}})
 const doorways=['/inn','/inn/','/inn/index.html','/inn-gates','/inn-gates.html']
 
-export function makeWorker(files) {
+export function makeWorker(files,cache=null) {
   return {async fetch(request,env){
     try{
       const url=new URL(request.url), path=url.pathname
       if(path==='/_local'||path==='/api/archons')return await serial(request,url,env)
       if(!['HEAD','GET'].includes(request.method))return empty(405,{Allow:'GET, HEAD'})
       if(path.startsWith('/_parts/'))return empty(404)
-      if(path==='/arbor'||path.startsWith('/arbor/'))return await servePortal(request,url,env)
+      if(path==='/arbor'||path.startsWith('/arbor/'))return await servePortal(request,url,env,cache)
       if(doorways.includes(path)){
         const side=url.searchParams.get('from')==='west'?'west':'east'
         return empty(302,{Location:'/?inn='+side})
