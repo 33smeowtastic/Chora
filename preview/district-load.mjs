@@ -14,7 +14,10 @@ export function reserveStreet(grade){
     if(!response.ok)throw Error('city.json '+response.status)
     noticeCanopy(response.headers)
     const m=await response.json()
-    if(!closed)worker.postMessage({parts:m.parts,window:grade==='light'?2:3})
+    // Keep low-memory phones and metered connections on the single reader.
+    const n=globalThis.navigator
+    const split=n?.deviceMemory>=8&&n.hardwareConcurrency>=6&&!n.connection?.saveData
+    if(!closed)worker.postMessage({parts:m.parts,window:grade==='light'?2:3,split})
     return m
   }).finally(unwatch)
   function release(){

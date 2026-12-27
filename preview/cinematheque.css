@@ -18,13 +18,12 @@
 #release kbd{display:grid;place-items:center;width:32px;height:32px;font:400 19px "DM Mono",monospace;border-radius:6px;color:#dfbd7b;border:1px solid #dfbd7b88}
 #release small{display:block;font:400 11px/1.5 Manrope,sans-serif;color:#dfbd7b;letter-spacing:.03em}
 #release:hover,#release:focus-visible{border-color:#dfbd7b;background:#111}
-/* Approach, unlatch and handover use the live controls. Only the
-   outgoing labels yield to E. Allow the last exposure after [hidden]. */
-#city:is([data-phase=opening],[data-phase=up],[data-phase=down],[data-phase=docked]) #travel{
+/* Only the location fades at the mooring. Keep the return control live
+   and stationary until the handover of the complete lower shell. */
+#city:is([data-phase=opening],[data-phase=up],[data-phase=down],[data-phase=docked]) #travel .inscription{
   transition:opacity .44s ease,visibility 0s;
 }
-#city[data-phase=docked] #ride svg{transform:rotate(180deg)}
-#city[data-phase=docked] #travel{
+#city[data-phase=docked] #travel .inscription{
   opacity:0;pointer-events:none;visibility:hidden;
   transition:opacity .26s ease,visibility 0s .26s;
 }

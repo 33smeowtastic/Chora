@@ -8,6 +8,9 @@ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
 const world=(x,y,z)=>[X+x*cos(A)-z*sin(A),y,Z+x*sin(A)+z*cos(A)]
 const polar=(a,h,r)=>world(r*cos(a),h,r*sin(a))
 const samples=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n,i))
+// Window III sits above the cabin handrail. Its housing, pivots and
+// cast shadows all share this fixed height on the shaft.
+export const readerHeight=29.324
 const mix=(a,b,u)=>a+(b-a)*u
 const smooth=x=>x*x*(3-2*x)
 const material=(color,metalness,roughness,emission=0)=>({color,metalness,roughness,emission})
@@ -64,7 +67,7 @@ function rim(front,back,low,high,b){
     [back-c,low+c],[back-b,low],[front+b,low],[front+c,low+c]]
 }
 const value=(v,u)=>typeof v==='number'?v:v(u)
-export function build(){
+export function build({reader=true}={}){
   const edition='h'
   const parts=[]
   let group='Casing'
@@ -148,28 +151,42 @@ export function build(){
     for(let i=0;i<5;i++){
       group='Basin '+(i+1)
       const a=-full+i*step,b=a+step,c=(a+b)*.5
+      const instrument=reader&&i===2
       const bulge=u=>Math.max(.004,Math.sqrt(Math.max(0,1-(2*u-1)**2)))
+      const centre=instrument?readerHeight:cy
       // A round-backed oval, rolled from copper sheet and crimped at
       // its two joints. The glass sits inside an opaque enamel backing.
       for(const [j,fin,R,F,w,h,off] of [[0,'enamel',2.205,2.24,U+.022,V+.044,.036],
                                            [1,'glass',2.19,2.225,U,V,.015]]){
-        arc('Recess '+j,fin,c-w,c+w,R,F,u=>cy-h*bulge(u)-off,u=>cy+h*bulge(u)+off,.006,66)
+        arc('Recess '+j,fin,c-w,c+w,R,F,u=>centre-h*bulge(u)-off,u=>centre+h*bulge(u)+off,.006,66)
       }
       for(const dir of [-1,1]){
-        const arcHalf=(angle,height,r)=>samples(64,t=>[c+angle*cos(t*pi),cy+dir*height*sin(t*pi),r])
+        const arcHalf=(angle,height,r)=>samples(64,t=>[c+angle*cos(t*pi),centre+dir*height*sin(t*pi),r])
         draw('Ovolo '+dir,'bronze',arcHalf(U+.017,V+.042,2.195),.036,.033)
         draw('Inner roll '+dir,'gold',arcHalf(U,V+.001,2.184),.011)
         draw('Outer return '+dir,'brass',arcHalf(U+.034,V+.107,2.21),.009,.014)
         const end=c+dir*.401
-        arc('Splice '+dir,'bronze',end-.039,end+.039,2.158,2.246,cy-.116,cy+.116,.016,6)
-        stud('Key '+dir,'brass',end,cy,2.177,.058,.027)
-        stud('Peg '+dir,'iron',end,cy,2.164,.027,.02)
-        for(const k of [-1,1]){
-          const curl=samples(29,t=>[c+dir*(.028+.351*t),cy+k*V*.652*Math.pow(Math.max(0,sin(pi*t)),1.27),2.185])
+        arc('Splice '+dir,'bronze',end-.039,end+.039,2.158,2.246,centre-.116,centre+.116,.016,6)
+        stud('Key '+dir,'brass',end,centre,2.177,.058,.027)
+        stud('Peg '+dir,'iron',end,centre,2.164,.027,.02)
+        if(instrument){
+          // Seat each terminal inside the rear bronze shoulder, clear of
+          // the illuminated channel. Keep the original cast shadow path.
+          for(const k of [-1,1]){
+            draw('Bridge '+dir+' '+k,'bronze',samples(26,t=>[
+              c+dir*(.389-.208*t*.88),centre+k*(.036+.223*smooth(t*.88)),2.182-.026*smooth(t)
+            ]),t=>.014+.008*sin(pi*t),.014,10)
+            draw('Bridge wire '+dir+' '+k,'gold',samples(26,t=>[
+              c+dir*(.379-.173*t*.88),centre+k*(.018+.149*smooth(t*.88)),2.179-.024*smooth(t)
+            ]),.0065,.0075)
+          }
+          draw('Flute '+dir,'brass',samples(12,t=>[c+dir*(.379-.14*t),centre,2.18-.014*t]),.012)
+        }else for(const k of [-1,1]){
+          const curl=samples(29,t=>[c+dir*(.028+.351*t),centre+k*V*.652*Math.pow(Math.max(0,sin(pi*t)),1.27),2.185])
           draw('Vane '+dir+' '+k,'bronze',curl,.017,.017)
-          draw('Ray '+dir+' '+k,'brass',samples(24,t=>[c+dir*(.04+.296*t),cy+k*V*(.224+.04*sin(pi*t))*(1.-t),2.19]),.008)
+          draw('Ray '+dir+' '+k,'brass',samples(24,t=>[c+dir*(.04+.296*t),centre+k*V*(.224+.04*sin(pi*t))*(1.-t),2.19]),.008)
         }
-        draw('Stamen '+dir,'gold',[[c+dir*.054,cy,2.185],[c+dir*.374,cy,2.185]],.011)
+        if(!instrument)draw('Stamen '+dir,'gold',[[c+dir*.054,centre,2.185],[c+dir*.374,centre,2.185]],.011)
         for(const j of [-1,1]){
           const y=cy+j*riser
           for(let k=1;k<5;k++){
@@ -180,9 +197,11 @@ export function build(){
         draw('Back gusset '+dir,'bronze',samples(28,t=>[c+dir*(.095+.233*sin(pi*t)),mix(lo+.23,hi-.23,t),2.455]),.042,.062)
         for(const j of [-1,1])stud('Bolt '+dir+' '+j,'brass',c+dir*.335,cy+j*.085,2.477,.042,-.054)
       }
-      stud('Locket','iron',c,cy,2.206,.173,.037)
-      stud('Throat','gold',c,cy,2.181,.143,.024)
-      stud('Glow','lamp',c,cy,2.166,.094,.024)
+      if(!instrument){
+        stud('Locket','iron',c,cy,2.206,.173,.037)
+        stud('Throat','gold',c,cy,2.181,.143,.024)
+        stud('Glow','lamp',c,cy,2.166,.094,.024)
+      }
       arc('Spine','bronze',c-.03,c+.03,2.407,2.484,lo+.228,hi-.228,.018,6)
       stud('Cup','bronze',c,cy,2.398,.364,-.141)
       stud('Cap plate','plate',c,cy,2.487,.312,-.099)

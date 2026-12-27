@@ -55,6 +55,9 @@
 #thumbnail .anchor circle{r:7.8px}
 #thumbnail .anchor rect{stroke-width:4.8;stroke:#eeeae2}
 #atlas{width:min(752px,calc(100vw - 40px))}
+/* Below the native map dialog, above the street. Let the player move
+   as soon as the destination is visible, including during the fade. */
+.atlas-shade{position:fixed;inset:0;z-index:11;pointer-events:none;background:#090909}
 #the-chart{
   display:grid;grid-template-columns:1.6fr minmax(220px,1fr);
   gap:20px;align-items:stretch;height:min(424px,calc(100dvh - 286px));min-height:244px

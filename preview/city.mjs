@@ -957,7 +957,7 @@ export async function streets(city,progress,onStream){
   city.materials=[false,true].map(glass=>new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:throughSection(dryBark(frag)),
     defines:glass?{WINDOW_GLASS:1}:{},glslVersion:T.GLSL3,side:T.DoubleSide,transparent:glass,depthWrite:!glass,forceSinglePass:true}))
   city.startSurfaces?.()
-  let n=0
+  let n=0,startedFinishes=false
   const read=new Promise((resolve,reject)=>{
     bind(v=>{
       if(v.type==='mesh'){
@@ -965,7 +965,26 @@ export async function streets(city,progress,onStream){
         m.verts+=v.tile.position.length/3-v.tile.desc.n
         readMesh(v.tile,city)
       }
-      if(v.type==='district'){n+=v.bytes;progress(n/m.bytes)}
+      if(v.type==='district'){
+        n+=v.bytes
+        progress(n/m.bytes)
+        if(!startedFinishes&&n>=.42*m.bytes&&!globalThis.__bakingRadiance){
+          // These are required immediately after the street. Let the browser
+          // queue their compressed responses at low priority. Do not decode
+          // additional districts concurrently on memory-constrained phones.
+          startedFinishes=true
+          for(const path of ['geometry/mantle.bin.gz','shutters.glb','curios/vitrines.bin.gz',
+            'shots/landing/station.bin.gz','shots/landing/notices.bin.gz']){
+            const hint=document.createElement('link')
+            hint.rel='preload'
+            hint.as='fetch'
+            hint.crossOrigin='anonymous'
+            hint.fetchPriority='low'
+            hint.href='./'+path
+            document.head.appendChild(hint)
+          }
+        }
+      }
       if(v.type==='ready'){release();resolve()}
       if(v.type==='error'){release();reject(Error(v.message))}
     })

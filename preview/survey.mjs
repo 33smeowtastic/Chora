@@ -1,6 +1,7 @@
 /** One survey drives both the pocket chart and its enlarged view. No
  * screen coordinates are saved in a bookmark. Both read the live chainage. */
 import {places,station} from './route.mjs'
+import {Gate} from './transit.mjs'
 import {preferredQuality,rememberQuality,onQuality} from './quality.mjs'
 import {arcades} from './market.mjs'
 import {label,caption,registerGate} from './bilingua.mjs'
@@ -127,7 +128,7 @@ function chart(sites,large){
       (large?'<circle class="target" r="'+radius+'"/>':'')+'</g>'
   }).join('')
   const labels=large?[
-    [50,273,'树根站','Root Station'],[216,280,'大锅与特调馆','The Cauldron','&amp; Concoctions'],[46,160,'市集','Market'],
+    [50,230,'树根站','Root Station'],[216,280,'大锅与特调馆','The Cauldron','&amp; Concoctions'],[46,160,'市集','Market'],
     [53,38,'弦廊','Chord Gallery'],[201,29,'造物集','Creative Folio'],
     [202,61,'弦桥','Chord Bridge'],[253,192,'快乐发酵池','The Vat of ','Fermented Joy']
   ].map(([x,y,t,...lines])=>'<text class="map-cn" x="'+x+'" y="'+y+'">'+t+'</text>'+
@@ -149,7 +150,58 @@ function chart(sites,large){
    '<g class="needle"><g transform="scale('+(large?1:1.87)+')"><circle r="8.2"/>'+
    '<path d="M0 -15.6 7.6 7.6 0 4.4 -7.6 7.6Z"/><circle class="axis" r="1.5"/></g></g></svg>'
 }
-export function mapRoom({rail,freeze,unfreeze,detent,go,walk}){
+// The open dialog keeps the walk paused until its native close event.
+// Its backdrop is in the top layer, so shade the street and map together.
+function shadeMap(atlas,move,release){
+  const calm=profile.calm||matchMedia('(prefers-reduced-motion: reduce)').matches||
+    el('motion')?.getAttribute('aria-pressed')==='true'
+  const curtain=document.createElement('div')
+  curtain.className='atlas-shade'
+  const events=new AbortController(),{signal}=events
+  let departing=false,sheet,shade
+  function end(){
+    if(signal.aborted)return
+    events.abort()
+    clearTimeout(limit)
+    sheet?.cancel()
+    shade?.cancel()
+    curtain.remove()
+    if(atlas.open)atlas.inert=false
+    release()
+  }
+  // A hidden tab can suspend both the animation clock and close event.
+  // Before departure, leave the map usable. After it, never repeat a move.
+  const limit=setTimeout(end,1500)
+  window.addEventListener('blur',end,{signal})
+  window.addEventListener('pagehide',end,{signal})
+  document.addEventListener('visibilitychange',end,{signal})
+  atlas.addEventListener('close',()=>{
+    if(!departing)return end()
+    try{
+      move() // draws the destination while the curtain is still opaque
+      if(signal.aborted||document.hidden)return end()
+      shade.cancel()
+      shade=curtain.animate([{opacity:1},{opacity:0}],{
+        // The first new frame may cost a display interval. Start gently
+        // so it never has to reveal most of the destination in one step.
+        duration:calm?120:270,delay:calm?16:34,easing:'cubic-bezier(.34,.03,.62,1)',fill:'both'
+      })
+      shade.onfinish=end
+    }catch(error){end();throw error}
+  },{signal,once:true})
+  atlas.inert=true
+  document.body.append(curtain)
+  const out={duration:calm?90:180,easing:'ease-in-out',fill:'both'}
+  sheet=atlas.animate([{opacity:1},{opacity:0}],out)
+  shade=curtain.animate([{opacity:0},{opacity:1}],out)
+  shade.onfinish=()=>{
+    if(signal.aborted||!atlas.open)return end()
+    departing=true
+    atlas.close()
+  }
+}
+
+export function mapRoom({rail,freeze,unfreeze,detent,go,walk,previewLift}){
   const modal=panel('atlas',freeze,unfreeze)
   const gallery=rail.routes.find(r=>r.id==='veranda')
   const sites=[
@@ -172,7 +224,7 @@ export function mapRoom({rail,freeze,unfreeze,detent,go,walk}){
     ...innStops.map(gate=>({id:gate.id,place:gate.name,at:gate.at,shop:gate,style:gate.style,sign:gate.sign,
       point:true,closed:true,detail:'仅到门外。',en:'Stops at the door.'})),
     {id:'lift',place:'树根站 · 升降梯',at:0,
-      detail:'传送到引渡台后，向前登车，到站再走进轿厢。按 L 或选「沿轨前往」自动乘梯。',en:'Teleport to the platform and walk forward to board. After crossing, step into the lift. L or Walk there guides you all the way up.'},
+      detail:'传送到梯门前，走进轿厢自动上行。按 L 或选「沿轨前往」会先乘摆渡车。',en:'Teleport to the lift door. Step inside to go up. Press L or choose Walk there to take the shuttle first.'},
     ...arcades.map(shop=>({id:shop.id,place:shop.title,at:shop.at,shop,
       detail:shop.id==='folio'?'在竖壁按 E 查看造物集。':shop.sign+' · 点击橱窗或按 E 逛店。',
       en:shop.id==='folio'?'Press E at the wall to view Creative Folio.':shop.trade+' · Click the window or press E to visit.'})),
@@ -181,10 +233,14 @@ export function mapRoom({rail,freeze,unfreeze,detent,go,walk}){
   ]
   const full=el('atlas-board'),thumb=el('thumbnail')
   const {main,inside,arms}=lanes(rail)
-  // The pier leaves the ring at the fork. Its pin and teleport use the
-  // same surveyed position at the landward end of the shuttle platform.
+  // The far shore is beyond the circular chart. Keep the street and pier
+  // at scale, and trace just the long shuttle spur at 1:3 to the same
+  // surveyed doorstep used by the teleport.
+  const pierEnd=rail.s.ride[0].woman.p
+  const spur=t=>pierEnd.clone().lerp(rail.s.elevate(t).woman.p,1/3)
   const pier=spline(rail.s.approachTime,t=>rail.s.bridge(rail.s.base+t).woman.p)
-  for(const site of sites)site.p=site.id==='lift'?rail.s.ride[0].woman.p:(site.turn?inside:main)(site.at)
+    +spline(Gate.sill-Gate.step,dt=>spur(Gate.step+dt))
+  for(const site of sites)site.p=site.id==='lift'?spur(Gate.sill):(site.turn?inside:main)(site.at)
   full.innerHTML=chart(sites,true)
   thumb.innerHTML=chart(sites,false)
   const group=selector=>[full,thumb].map(board=>board.querySelector(selector))
@@ -211,7 +267,7 @@ export function mapRoom({rail,freeze,unfreeze,detent,go,walk}){
   const list=el('destinations')
   function guidance(site){
     if(matchMedia('(pointer:coarse)').matches){
-      if(site.id==='lift')return ['传送到引渡台后，向前登车，到站再走进轿厢。选「沿轨前往」自动乘梯。','Teleport to the platform and walk forward to board. After crossing, step into the lift. Walk there guides you all the way up.']
+      if(site.id==='lift')return ['传送到梯门前，走进轿厢自动上行。选「沿轨前往」会先乘摆渡车。','Teleport to the lift door. Step inside to go up. Choose Walk there to take the shuttle first.']
       if(site.id==='street')return ['点亮起的橱窗或店名逛店。','Tap a lit window or shop name.']
       if(site.id==='folio')return ['在竖壁点「查看造物集」。','Tap View Creative Folio at the wall.']
       if(site.id==='workshop')return ['点「进入骨汤工坊」参观五件展品。','Enter the workshop to see five exhibits.']
@@ -222,6 +278,7 @@ export function mapRoom({rail,freeze,unfreeze,detent,go,walk}){
   }
   function select(site,silent=false){
     selected=site
+    if(!silent&&site.id==='lift')previewLift?.()
     for(const item of sites){
       const hit=item===site
       item.row.setAttribute('aria-pressed',String(hit))
@@ -257,9 +314,11 @@ export function mapRoom({rail,freeze,unfreeze,detent,go,walk}){
   list.addEventListener('scroll',edges,{passive:true})
   const bounds=new ResizeObserver(edges)
   bounds.observe(list)
+  const atlas=el('atlas')
+  let transferring=false
   const open=()=>{
-    if(el('city').dataset.phase!=='street')return
-    if(el('atlas').open){el('atlas').close();return}
+    if(transferring||el('city').dataset.phase!=='street')return
+    if(atlas.open){atlas.close();return}
     const current=rail.branch(here)
     const closest=sites.find(p=>current&&p.turn?.id===current.id)||
       sites.filter(p=>p.turn?p.turn.enabled:!rail.branch(p.at)).sort((a,b)=>Math.abs(rail.to(here,a.at))-Math.abs(rail.to(here,b.at)))[0]
@@ -268,14 +327,19 @@ export function mapRoom({rail,freeze,unfreeze,detent,go,walk}){
     list.scrollTop=0;closest.row.scrollIntoView({block:"center"});edges()
   }
   el('locator').onclick=el('map').onclick=open
-  el('transport-now').onclick=()=>depart(go)
-  el('along-rail').onclick=()=>depart(walk)
-  function depart(action){
+  el('transport-now').onclick=()=>depart(go,true)
+  el('along-rail').onclick=()=>depart(walk,false)
+  function depart(action,teleport){
     const stop=selected
-    if(!stop||!el('atlas').open)return
+    if(!stop||!atlas.open||transferring)return
     detent(2)
-    el('atlas').addEventListener('close',()=>action(stop),{once:true})
-    el('atlas').close()
+    if(teleport&&atlas.animate&&!document.hidden){
+      transferring=true
+      shadeMap(atlas,()=>action(stop),()=>{transferring=false})
+      return
+    }
+    atlas.addEventListener('close',()=>action(stop),{once:true})
+    atlas.close()
   }
   addEventListener('chora:language',()=>{
     switches=-1;lastName=''
@@ -345,5 +409,5 @@ export function mapRoom({rail,freeze,unfreeze,detent,go,walk}){
       el('locator').setAttribute('aria-label',key+caption(location)+' · '+action)
     }
   }
-  return {open,locate}
+  return {open,locate,get revealing(){return transferring&&!atlas.open}}
 }

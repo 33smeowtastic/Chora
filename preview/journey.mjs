@@ -12,7 +12,7 @@ import {innDoor,innReturn} from './inn-gates.mjs'
 import {Meridian} from './meridian-room.mjs'
 import {makeTitle} from './frontispiece.mjs'
 import {Gate} from './transit.mjs'
-import {Station,direction,junction,approachAt,advanceTo} from './root-approach.mjs'
+import {Station,direction,junction,approachAt,advanceTo,throughMirror,behindReader} from './root-approach.mjs'
 import {DuetView} from './duet-view.mjs'
 import {prologuePose,duetPose,DUET_SECONDS} from './prologue.mjs'
 import {returnAcross} from './homecoming.mjs'
@@ -24,10 +24,11 @@ import {mapRoom,adjust,profile} from './survey.mjs'
 import {installTouch} from './phone.mjs'
 import {onQuality} from './quality.mjs'
 import {stopStreet} from './district-load.mjs'
-import {approachArbor,leaveShuttle,openArbor,closeArbor} from './arbor.mjs'
+import {approachArbor,leaveShuttle,openArbor,closeArbor,previewLift} from './arbor.mjs'
+import {prepareDryBark} from './shots/tree/growth.mjs'
 import {liftDisplay,percentOf} from './lift-progress.mjs'
 import {World} from './world.mjs'
-import {bindExhibits} from './first-view.mjs'
+import {bindExhibits,openingReady} from './first-view.mjs'
 import {RailCamera,names,takeKeys,takeLimit} from './rail-camera.mjs'
 import {shortcuts} from './viewfinder.mjs'
 import {places,station,Passage} from './route.mjs'
@@ -97,9 +98,8 @@ function setPhase(next){
   phase=next;city.dataset.phase=phase
   // The lift opens itself as soon as the docking motion finishes.
   id('release').hidden=true
-  id('travel').inert=phase==='docked'
+  id('travel').inert=['arriving','upper','exit'].includes(phase)
   if(!['opening','waiting','arriving','upper','exit'].includes(phase))delete city.dataset.jetty
-  id('ride').disabled=['arriving','upper','exit','opening'].includes(phase)
   updateLabels()
 }
 const nearby=d=>innDoor(d)??nearestDoor(d)
@@ -153,9 +153,25 @@ function interact(){
     if(!atSill()&&!meridian.active){offerHand();return}
     if(atSill()&&!entry){ride();return}
   }
-  if(phase!=='up')lift()
+  if(phase!=='up'&&(phase!=='waiting'||failed))lift()
 }
 const targetAt=(x,y,d,world)=>world.inn?.pick(x,y,d)??pick(x,y,d,world)
+function updateRide(retry){
+  const button=id('ride'),turn=id('touch-return')
+  // The landing still accepts R, but E never opens the doors. Only a
+  // failed transfer needs both the retry and the safe return at once.
+  const hideReturn=phase!=='docked'&&phase!=='opening'&&!retry
+  const hide=!entry&&phase!=='up'&&phase!=='down'&&phase!=='waiting'
+  if(button.hidden!==hide)button.hidden=hide
+  if(turn.hidden!==hideReturn)turn.hidden=hideReturn
+  city.toggleAttribute('data-retry',retry)
+  const key=hide||rig.flying?null:entry?'R L':phase==='down'||retry?'E':'R'
+  if(button.getAttribute('aria-keyshortcuts')!==key){
+    if(key)button.setAttribute('aria-keyshortcuts',key)
+    else button.removeAttribute('aria-keyshortcuts')
+  }
+  if(!hide)label(id('trip'),entry?'停止前往':retry?'重试':phase==='down'?'重新上行':'下行')
+}
 function updateLabels(){
   if(!survey||!rail||shopFloor?.active)return
   const on=phase==='street'
@@ -171,19 +187,14 @@ function updateLabels(){
   if(stage){
     if(city.dataset.approach!==stage)city.dataset.approach=stage
   }else if(city.hasAttribute('data-approach'))delete city.dataset.approach
-  const button=id('ride')
-  const hide=!entry&&(on||phase==='approach')
-  if(button.hidden!==hide)button.hidden=hide
-  city.toggleAttribute('data-retry',jump)
+  updateRide(jump)
   const room=on?rail.branch(d):null
-  const place=on?(meridian.active?'造物集':stage==='fork'?'树根站':landmark.goal?.name||room?.title||station(d)):time<Gate.step?'树根站台':time<=Gate.sill?'临渊引渡台':time<Gate.rise?'观光轿厢':time<Gate.below?(down?'降向培养皿':'升向水镜'):time<Gate.dock?'水镜':'玄枝图谱'
-  // Keep the retiring labels unchanged while the travel group fades.
-  if(phase!=='docked'){
-    label(id('place'),flying?'空中漫游':place)
-    if(entry)label(id('trip'),'停止前往')
-    else if(!on&&!down&&!jump)label(id('trip'),'下行','Go down')
-    else label(id('trip'),on?'乘梯去玄枝图谱':down?'重新上行':'重试')
-  }
+  // Hold the approaching title under the fade. The location is only
+  // allowed to change after the moving seat has actually cleared the latch.
+  const atMirror=time>Gate.below+.005||(time>=Gate.below&&phase!=='up')
+  const place=on?(meridian.active?'造物集':stage==='fork'?'树根站':landmark.goal?.name||room?.title||station(d)):time<Gate.step?'树根站台':time<=Gate.sill?'临渊引渡台':time<Gate.rise?'观光轿厢':!atMirror?(down?'降向培养皿':'升向水镜'):time<Gate.dock?'水镜':'玄枝图谱'
+  // Keep the retiring location unchanged while its inscription fades.
+  if(phase!=='docked')label(id('place'),flying?'空中漫游':place)
   const moving=!!(run||goal!==null)
   const inside=!!meridian.active&&on&&!flying
   identify('auto',moving?'pause':'play',inside?'继续游览':moving?'暂停巡游':'沿轨巡游')
@@ -212,16 +223,6 @@ function updateLabels(){
   id('folio-notes').hidden=!atTable
   eye.setAttribute('aria-keyshortcuts',inside?'V Escape':'V')
   act.setAttribute('aria-keyshortcuts',hands||atTable?'E':'E B')
-  // Keep the retiring key with its label while the lift opens.
-  const shortcut=flying||hide?null:entry?'R L':phase==='up'||phase==='opening'?'R':'E'
-  if(phase!=='docked'&&button.getAttribute('aria-keyshortcuts')!==shortcut){
-    if(shortcut)button.setAttribute('aria-keyshortcuts',shortcut)
-    else button.removeAttribute('aria-keyshortcuts')
-  }
-  // A deliberate turn-around remains available while descending. Only
-  // an actual retry should display E on the journey between stations.
-  const retryKey=button.querySelector('.ride-e')
-  if(retryKey&&retryKey.hidden===jump)retryKey.hidden=!jump
   if(on)picker?.route(d,changing??preferred)
   if(hands){
     act.removeAttribute('aria-haspopup');act.removeAttribute('aria-label')
@@ -440,7 +441,13 @@ function transport(site){
   threshold.open(!!site.open&&!reduced)
   if(site.open)unit.clock=73.433
   optics();last=0
-  if(site.id==='lift')board(Gate.step)
+  if(site.id==='lift'){
+    // Land on the outside sill, facing the open doors. A teleport skips
+    // the outbound shuttle, so start its cancellable prefetch here.
+    turnView=null
+    board(Gate.sill)
+    approachArbor(frame,profile.grade)
+  }
   // Cold links (including ?shop=workshop) receive their first exposure
   // from boot after material preparation, just like the main entrance.
   if(valid)draw(0)
@@ -794,6 +801,12 @@ frame.addEventListener('arbor:clock',event=>{
 frame.addEventListener('arbor:waterlight',event=>{
   const {canvas:source,pose,moving}=event.detail||{}
   if(!world||!source||source.ownerDocument!==frame.contentDocument||!observeDocument())return
+  // The same parked view can arrive during frame setup, initial readiness
+  // and pose confirmation. Keep its first valid exposure. No duplicates
+  // while the opaque drum covers the frame. The handshake stays mandatory.
+  const {waterline}=world
+  if(!moving&&!waterline.live&&waterline.image.width===source.width&&
+    waterline.image.height===source.height&&coveredHatch())return
   try{
     if(world.waterline.receive(source,pose,moving)){
       frame.classList.add('registered')
@@ -862,7 +875,7 @@ function passageState(){
   const entering=phase==='arriving'
   if(!entering&&(joined()||!['up','docked','opening','waiting'].includes(phase)))return null
   return {
-    entering,posed,percent:percentOf(frame),
+    entering,posed,percent:percentOf(frame),passed:time>Gate.below+.005,
     hold:entering||phase==='waiting'||phase==='up'&&time>=Gate.below,
     covered:entering||city.hasAttribute('data-jetty')||city.classList.contains('cleared'),
     timeout:()=>missed(entering?'进入上界超时':'等待玄枝图谱超时')
@@ -895,6 +908,8 @@ frame.addEventListener('load',()=>{
 function prepareUpper(retry=false){
   withdrawing=false
   world.prepareJourney?.()
+  prepareDryBark().catch(()=>{}) // joinCrown retries missing files at handoff.
+  world.waterline.contact?.prepare()
   const ticket=++connection
   if(retry){failed=false;problem=''}
   const reject=e=>{if(ticket===connection)missed(e.message)}
@@ -1216,8 +1231,20 @@ function walk(dt){
 // Take time for the meniscus to move across the lens. Both lifts use the
 // same time law and the same physical position on the way back.
 let lastPane=-Infinity
+// Use the most recently displayed eye for unsolicited parked exposures.
+// The incoming lift frame always tests its own eye before requesting a view.
+function coveredHatch(shot){
+  if(phase!=='up'||time<Gate.below||passage.rate>=1||world.pendingSize||
+    !world.waterline.ready||shot?.handoff)return false
+  const c=world.camera
+  if(c.view?.enabled||c.zoom!==1||c.filmOffset)return false
+  return behindReader(shot??{cam:{p:c.position,q:c.quaternion,fov:c.fov},near:c.near},c.aspect)
+}
 function trackWindow(shot,anim){
   if(phase==='exit'||!posed||!upperReady||!shot.onLift||shot.flying||shot.cam.p.y<29.16)return
+  // The first exposure and handshake always run. While the hatch hides
+  // every ray, let the latch open without a second synchronous upper draw.
+  if(coveredHatch(shot))return
   if(phase==='docked'&&anim-lastPane<.0833)return
   lastPane=anim
   const tracked=world.camera.aspect>=1.38||!!shot.cue
@@ -1253,11 +1280,9 @@ let berthed=0
 function stationStep(dt){
   if(phase==='approach')walkStation(dt)
   else if(phase==='up'){
-    // Hold below the real water surface if the tree is not ready.
-    time=clamp(passage.step(time,dt,false),Gate.sill,Gate.dock)
-    if((failed||!joined())&&time>=Gate.below){
-      time=Gate.below
-      if(failed){setPhase('waiting');missed(problem)}
+    time=clamp(throughMirror(passage,time,dt,failed||!joined()),Gate.sill,Gate.dock)
+    if(failed&&time>=Gate.below){
+      setPhase('waiting');missed(problem)
     }else if(time>=Gate.dock){
       berthed=0
       setPhase('docked');performance.mark('chora:berthed')
@@ -1440,6 +1465,11 @@ function draw(dt,prepare=null){
   shot.roomAt??=branch?.at
   shot.d=d;shot.flying=rig.flying;shot.shop=d>16&&d<45
   shot.down=homeward()
+  // The escapement runs from the scene clock. Only the gauge follows
+  // the measured load, and only the verified receiver can open the seal.
+  if(!failed&&time!==null&&time>Gate.below-1.8&&time<Gate.below+1.85){
+    shot.seal=shot.down||joined()?1:Math.min(.985,crossing.reading/100)
+  }
   shot.delta=dt;shot.calm=reduced||profile.calm
   tilt?.(shot,dt,phase==='street'&&!rig.flying&&!userInput&&!meridian.active&&!shopFloor?.active&&
     !threshold.active&&!invitation&&!rig.transition&&!city.inert&&!shot.calm)
@@ -1553,12 +1583,16 @@ function tick(now){
     Math.abs((first?1:0)-view)<.01&&!lenses.moving
   const waitingBelow=phase==='up'&&time===Gate.below&&!joined()&&!userInput&&!lenses.moving
   const idle=waitingBelow||idleStreet||phase==='approach'&&!platform.tram&&!turnView&&!platform.tap&&!stepper&&!keys.size&&!userInput&&!lenses.moving&&passage.rate===0&&passage.facing===Number(platform.back)
+  // transport() has already drawn the destination under the map. Let the
+  // compositor reveal that first exposure without queuing redundant WebGL
+  // work at the same position. Real input or a resize wins immediately.
+  if(!last&&idle&&pocket?.revealing&&!pad?.direction&&!world.pendingSize)return
   // The player can be still on the rail while the camera is moving
   // through the orrery. Never run that trip on the phone's 67 ms idle
   // clock (longer than the 63 ms simulation cap). Use the same cadence
   // as the desktop take, retaining the ordinary response to active input.
   const cadence=profile.grade==='fine'||meridian.active?41.667:67
-  const until=waitingBelow?84:cinemaClock&&!reduced&&profile.grade==='fine'?1000/48:idle?(reduced?120:cadence):32
+  const until=waitingBelow?(reduced?100:profile.grade==='fine'?41.667:50):cinemaClock&&!reduced&&profile.grade==='fine'?1000/48:idle?(reduced?120:cadence):32
   if(last&&now-last<until-1.8)return
   const elapsed=last?Math.max(0,(now-last)*.001):.033
   // The vertical drive already integrates in substeps of 1/120 s.
@@ -1626,7 +1660,7 @@ async function boot(){
     shopFloor=new WorkshopVisit({world,city,canvas,director,detent,showItem,exit:()=>{
       leaveControls();updateLabels();neutral()
     }})
-    city.dataset.version='1.0.0'
+    city.dataset.version='1.0.1'
     city.dataset.travellers=JSON.stringify(world.companions.getState())
     progress(.48)
     if(!card&&!gate){
@@ -1650,7 +1684,7 @@ async function boot(){
       controls:point=>{userInput=point?{...point,pixels:6}:null}})
     adjust({freeze,unfreeze,world,detent,amb})
     tilt=incline({detent,calm:()=>profile.calm||reduced})
-    pocket=mapRoom({rail,freeze,unfreeze,detent,go:transport,walk:walkTo})
+    pocket=mapRoom({rail,freeze,unfreeze,detent,go:transport,walk:walkTo,previewLift})
     id('simple').onclick=()=>remember()
     optics()
     setPhase('street')
@@ -1674,8 +1708,11 @@ async function boot(){
     performance.mark('chora:linked')
     await new Promise(requestAnimationFrame)
     bindExhibits(world,()=>draw(0))
+    performance.mark('chora:submitted')
     progress(.985)
-    await new Promise(requestAnimationFrame)
+    await openingReady(world.renderer.getContext())
+    if(world.broken)throw Error(world.broken)
+    performance.mark('chora:developed')
     while(profile.grade==='fine'&&world.enamelReady){
       let finished=false
       await Promise.race([world.enamelReady().then(()=>{finished=true}),

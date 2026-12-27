@@ -1,4 +1,5 @@
 import {Gate} from './transit.mjs'
+import {axis as readerAxis} from './shots/crossing/reader.mjs'
 import {Sounding} from './shots/return/resonance.mjs'
 import {pressureClips,spoken,tread,pulse} from './shots/return/acoustics.mjs'
 import {between,vec} from './city.mjs'
@@ -150,6 +151,10 @@ function field(shot,d,time,still,motion=0,rest=0){
 // Isolated, short pieces of the existing OGG loops. All have lead-in
 // before impact and a shaped release. [clip,offset,hold,release,highpass,rate]
 const fragments={
+  // A short tooth and its housing, cut from sounds already in the lift's bank.
+  pin:['break-1',.032,.024,.017,570,1],
+  spring:['break-2',.139,.023,.018,570,1],
+  hub:['door-open',.402,.070,.082,460,1.66],
   pawl:['door-close',1.182,.118,.062,355,1.05],
   rim:['door-open',.921,.098,.055,218,.93],
   chain:['clock',5.599,.199,.079,665,.914],
@@ -327,6 +332,7 @@ export class Ambience {
     if(c){
       if(channel==='music')slide(c,this.music.gain,level)
       else{
+        if(!value)this.silenceReader()
         slide(c,this.effects.gain,level)
         slide(c,this.roomEffects.gain,level)
         slide(c,this.controls.gain,.65*full*level)
@@ -406,6 +412,7 @@ export class Ambience {
     clearTimeout(this.rest)
     const now=c.currentTime,level=this.master.gain,current=level.value
     if(this.engaged&&!this.canLoad)this.rejoin=true
+    if(this.paused||this.handed)this.silenceReader()
     if(this.paused||!this.engaged){
       level.cancelScheduledValues(now)
       this.bank?.mute()
@@ -912,6 +919,69 @@ export class Ambience {
     this.rollAt=now+.15
   }
 
+  silenceReader(){
+    if(this.inspection)this.inspection.silent=true
+    for(const v of this.readerVoices??[])if(this.voices?.has(v)){
+      // A withdrawal can beat the delayed impact of either latch contact.
+      v.gain.gain.cancelScheduledValues(this.context.currentTime)
+      this.stop(v)
+    }
+    this.readerVoices=null
+  }
+
+  // The dial shows the receiver's actual advance, after the approach has
+  // settled. The cam can keep turning indefinitely with the glass at rest.
+  inspect(shot,t,now){
+    let held=this.inspection
+    if(shot.calm&&!shot.down&&shot.seal!=null&&shot.seal<1&&t===Gate.below){
+      if(!held?.silent)this.silenceReader()
+      this.inspection??={silent:true,tooth:-1}
+      return
+    }
+    if(shot.down||shot.calm||!Number.isFinite(shot.readArc)||shot.seal==null||t<Gate.below){
+      this.silenceReader()
+      this.inspection=null
+      return
+    }
+    if(shot.seal>=1){
+      if(!held)return
+      const release=!held.silent&&held.tooth>=0
+      this.silenceReader()
+      this.inspection=null
+      if(release)this.readerVoices=[
+        this.fragment('pawl',.155,.018,.892,.045,4800),
+        this.fragment('rim',.083,-.04,1.09,.143,3570)
+      ]
+      return
+    }
+    if(t!==Gate.below){this.silenceReader();this.inspection=null;return}
+    if(!held)held=this.inspection={tooth:-1,last:-1,silent:false}
+    const arc=clamp(shot.readArc,0,1)
+    // Twenty cuts in the glass. Allow the last hundredth of a percent
+    // for the exponential approach to a mark, e.g. a hold at exactly 95%.
+    const tooth=arc<.006?-1:Math.min(19,Math.floor(arc*20+.002))
+    const advanced=tooth>held.tooth
+    held.tooth=Math.max(tooth,held.tooth)
+    if(held.silent||this.volume?.effects===0){
+      held.silent=this.volume?.effects===0
+      held.last=now
+      return
+    }
+    // Merge a fast sweep into a handful of strokes. Never enqueue skipped
+    // teeth, including after a slow frame, a mute or a hidden tab.
+    if(!advanced||now-held.last<.127)return
+    held.last=now
+    const cam=shot.cam
+    const side=cam?bearing(cam,cam.p.clone().fromArray(readerAxis.origin)).pan:0
+    const pan=.46*side+.12*Math.sin(arc*2*Math.PI)
+    const rate=.84+.46*arc
+    held.odd=!held.odd
+    this.readerVoices=[
+      this.fragment(held.odd?'pin':'spring',held.odd?.34:.275,pan,rate,0,3710),
+      this.fragment('hub',.076,pan,rate,0,3080)
+    ]
+  }
+
   carriage(shot,t,prev,reverse,now){
     const turning=reverse!==this.reverse
     const dt=now-this.lastCar
@@ -1000,6 +1070,7 @@ export class Ambience {
   next(shot,d,time,reversing){
     const ctx=this.context,prev=this.prev
     this.prev=time
+    if(this.inspection?.silent&&(shot.down||shot.seal==null||shot.seal>=1||time!==Gate.below))this.inspection=null
     this.score?.pose(shot,d,time,Gate)
     if(this.quiet){this.mutedPose=[shot,d,time,false];return}
     if(!ctx||!this.engaged)return
@@ -1022,6 +1093,7 @@ export class Ambience {
       if(reversing&&prev>=water&&time>water-.12)this.prev=prev
       return
     }
+    if(this.inspection||this.readerVoices||shot.readArc!=null)this.inspect(shot,time,now)
     if(!street&&prev!=null){
       // Passage brakes before it turns. Its control can request the opposite
       // direction while the slide is still winding forward or standing still.

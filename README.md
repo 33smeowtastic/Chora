@@ -1,10 +1,12 @@
 # χώρα · 培养皿
 
-[English](README.en.md) · [在线体验](https://chora.brothforge.com/) · [许可与素材](NOTICE.md) · [更新记录](CHANGELOG.md)
+[English](README.en.md) · [在线体验](https://chora.brothforge.com/) · [许可与素材](NOTICE.md) · [更新记录](CHANGELOG.md) · [市集图文](https://chora.brothforge.com/market) · [双岸印](SABAOTH.md)
 
 培养皿是骨汤造物所的一座三维城市。沿街行走能看到不同项目，沿轨道可以到达摆渡车和升降梯。镜头跟着人走，店铺根据人的位置亮起。乘客登车后，摆渡车自己驶向对岸，抵达时把行走控制权交还给玩家。
 
 这里公开培养皿的自有程序，附带一个可本机运行的**轨道示例**。示例用简化几何体搭出两岸、轨道、摆渡车和升降梯，直接调用城市里的行走、登乘和行程控制模块。完整城市依赖未分发的美术、动画、声音及其他内容，请从在线入口体验。
+
+在[培养皿](https://chora.brothforge.com/)按 M 或点小地图。选「树根站 · 升降梯」再点「传送」，可直达梯门前，向前走进轿厢就会上行。想体验摆渡车，可选「沿轨前往」。[玄枝图谱](https://arcanaarbor.brothforge.com/)也保留独立入口。
 
 ## 本机运行
 

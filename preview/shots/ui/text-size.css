@@ -56,7 +56,7 @@
 :root[data-large-text] #instructions .here{line-height:1.4}
 :root[data-large-text] #city :is(#notice,#power,.case-list button,#take,#trip,.trip-short,.case-purpose){font-size:calc(13px * var(--ui-scale))}
 :root[data-large-text] #city #travel #crossing #street-actions #visit{font-size:calc(13px * var(--ui-scale));white-space:normal}
-:root[data-large-text] #city #travel :is(#takes button,#airborne button,#altitude button,#ride){font-size:calc(13px * var(--ui-scale))}
+:root[data-large-text] #city #travel :is(#takes button,#airborne button,#altitude button,#ride,#touch-return){font-size:calc(13px * var(--ui-scale))}
 :root[data-large-text] #city #travel #takes :is(.capline,kbd){font-size:calc(12px * var(--ui-scale))}
 :root[data-large-text] #city #travel #takes button{height:auto;padding-block:6px;line-height:1.3}
 :root[data-large-text] #city #travel kbd{font-size:calc(12px * var(--ui-scale))}

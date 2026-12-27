@@ -7,17 +7,20 @@ export const canopyWorkerHash='8ebeb8bea8670fa4f1490773c408eddec3e4c5bee0d1293cb
 const hash=text=>typeof text==='string'&&/^[0-9a-f]{64}$/.test(text)
 const header=/^b78-[a-f0-9]{16}\.json restore-[a-f0-9]{16}\.mjs [a-f0-9]{64} [a-f0-9]{64} [1-9]\d{0,9} [1-9]\d{0,9}$/
 
+function member(portal,path){
+  const rows=portal.files.filter(item=>item?.path===path)
+  const item=rows[0]
+  return rows.length===1&&hash(item.sha256)&&Number.isSafeInteger(item.bytes)&&item.bytes>0?item:null
+}
+
 // A new release can keep the same shore, but both the glTF layout and its
 // binary payload must still match. Duplicate entries are ambiguous.
 export function canopyKey(portal){
   if(portal?.schema!=='chora.arbor/1'||portal.seam!=='b78-grain-1'||
       !hash(portal.revision)||!Array.isArray(portal.files))return null
-  const rows=['grove/b78.gltf','grove/b78-geometry.bin.gz'].map(path=>{
-    const found=portal.files.filter(item=>item?.path===path)
-    return found.length===1?found[0]:null
-  })
-  if(!rows.every(x=>x&&hash(x.sha256)&&Number.isSafeInteger(x.bytes)&&x.bytes>0))return null
-  return [rows[0].sha256,rows[1].sha256,rows[0].bytes,rows[1].bytes].join(' ')
+  const layout=member(portal,'grove/b78.gltf'),body=member(portal,primary)
+  if(!layout||!body)return null
+  return [layout.sha256,body.sha256,layout.bytes,body.bytes].join(' ')
 }
 
 export function noticeCanopy(headers){
@@ -41,14 +44,20 @@ export function benefit(grade,ram,link,entries,confirmed){
   return rates.length>=2&&Math.max(...rates)<24
 }
 
+function stopSecondary(){
+  secondary?.controller.abort()
+  secondary=null
+}
+
 export function stopCanopy(){
-  secondary?.abort();secondary=null
+  stopSecondary()
   slot?.cancel()
 }
 
 // Called after the host's current portal check and before assigning iframe.src.
 // Preheating alone never makes a callback available to an unverified edition.
 export function matchCanopy(frame,portal){
+  if(secondary&&secondary.revision!==portal?.revision)stopSecondary()
   if(!slot||slot.frame!==frame)return false
   if(canopyKey(portal)!==slot.key){
     stopCanopy()
@@ -126,6 +135,8 @@ export function prepareCanopy(frame,grade,confirmed,portal){
 // straight into the buffer that will be transferred to the mounted scene.
 const primary='grove/b78-geometry.bin.gz'
 let secondary
+// Use the exact navigation URL (including the search string) for both reads.
+export const arborEntry=revision=>'/arbor/'+revision+'/?chora=1&landing=overview'
 async function receive(edition,item,signal,accept){
   const url='/arbor/'+edition+'/'+item.path
   const response=await fetch(url,{signal,redirect:'error',priority:'low'})
@@ -212,29 +223,46 @@ function ahead(frame,edition,key,item){
   }
 }
 
-// No JavaScript, textures, renderer or audio context is started here.
-// The two smaller files go to the ordinary immutable HTTP cache, in order.
-export function warmGrove(frame,portal,link=navigator.connection){
+// Only read bytes into the browser's HTTP cache. No DOM, module execution,
+// renderer or sound. A renamed or enlarged member waits for normal navigation.
+const entryFiles=[
+  // A fetch of index.html and a frame navigation use separate cache keys
+  // in Chrome. Leave that URL to the navigation and heat the module instead.
+  ['assets/main.js',524288],['assets/app.js',8192],
+  ['assets/preload-helper.js',8192],['assets/tide.js',65536]
+]
+function warmCache(frame,portal){
+  const controller=new AbortController()
+  const job=secondary={revision:portal.revision,controller}
+  const timer=setTimeout(()=>controller.abort(),28000)
+  const read=item=>receive(portal.revision,item,controller.signal,()=>{})
+  const requests=[]
+  for(const [path,limit] of entryFiles){
+    const item=member(portal,path)
+    if(item&&item.bytes<=limit)requests.push(read(item))
+  }
+  // Queue the two other large files behind the main model, independently
+  // of the small responses. A missing script cannot stall the tree.
+  async function fill(){
+    for(const path of ['grove/trunk.glb.gz','grove/b78-materials.bin']){
+      if(controller.signal.aborted||frame.hasAttribute('src'))break
+      const part=member(portal,path)
+      if(part&&part.bytes<=8*1024*1024)await read(part)
+    }
+  }
+  requests.push(Promise.resolve().then(fill))
+  Promise.allSettled(requests).finally(()=>{
+    clearTimeout(timer)
+    if(secondary===job)secondary=null
+  })
+}
+
+export function warmGrove(frame,portal,link=navigator.connection,mounting=false){
   if(frame.hasAttribute('src')||link?.saveData)return
   const key=canopyKey(portal)
   if(!key)return
-  const entry=path=>portal.files.find(f=>f.path===path)
-  const item=entry(primary)
+  if(!mounting&&!secondary&&!['slow-2g','2g'].includes(link?.effectiveType))warmCache(frame,portal)
+  const item=member(portal,primary)
   if(!slot&&item.bytes<=25*1024*1024&&globalThis.DecompressionStream&&globalThis.structuredClone&&globalThis.ReadableStream)
     ahead(frame,portal.revision,key,item)
-  if(secondary||['slow-2g','2g'].includes(link?.effectiveType))return
-  const abort=secondary=new AbortController()
-  const timer=setTimeout(()=>abort.abort(),28000)
-  async function fill(){
-    for(const path of ['grove/trunk.glb.gz','grove/b78-materials.bin']){
-      if(abort.signal.aborted||frame.hasAttribute('src'))break
-      const part=entry(path)
-      if(part&&hash(part.sha256)&&part.bytes>0&&part.bytes<=8*1024*1024)
-        await receive(portal.revision,part,abort.signal,()=>{})
-    }
-  }
-  fill().catch(()=>{}).finally(()=>{
-    clearTimeout(timer)
-    if(secondary===abort)secondary=null
-  })
 }

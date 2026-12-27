@@ -66,7 +66,7 @@ h1{font:400 clamp(26px,2.55vw,46px)/1.32 var(--caption);letter-spacing:.09em;col
 .primary{height:34px;color:var(--ink);background:var(--accent);border-color:#1919193d;padding:0 15px;font-size:13px;font-weight:600;gap:7px;white-space:nowrap}
 .primary:hover{background:#d5ff86}
 #city .primary,#transport-now,#load #reload{color:#171a11}
-#trip{letter-spacing:.02em;line-height:1.25;font-weight:500}
+#trip,#touch-return>.duo{letter-spacing:.02em;line-height:1.25;font-weight:500}
 #stops{
   position:absolute;right:0;bottom:48px;display:grid;z-index:5;
   width:min(332px,calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right)));
@@ -140,7 +140,7 @@ output{font:400 12px/1 'DM Mono',monospace}
 #load.gone{opacity:0;pointer-events:none}
 #city:not([data-phase=street]) #transport :is(.stepper,.travel-icon){display:none}
 #city:not([data-phase=street]) .primary,#city #travel:has(#visit:not([hidden])) #ride{background:#141414da;color:var(--ivory);border-color:var(--hair)}
-#city:is([data-phase=up],[data-phase=opening]) #ride svg{transform:rotate(180deg)}
+#city :is(#ride,#touch-return)[aria-keyshortcuts="R"] svg{transform:rotate(180deg)}
 @media(max-width:880px){
   #brand .bf-brand{--bf-brand-unit:1px}
   .stepper{height:44px}
@@ -154,7 +154,7 @@ output{font:400 12px/1 'DM Mono',monospace}
   #transport{gap:6px;width:100%;justify-content:flex-start}
   #tools,#options{gap:2px}
   #tools button,#tools a{width:36px}
-  #ride{padding:0 11px}
+  #ride,#touch-return{padding:0 11px}
   #stops{left:0;right:auto}
   footer{gap:11px}
   footer>a span,footer>span span{display:none}
@@ -173,15 +173,15 @@ output{font:400 12px/1 'DM Mono',monospace}
 }
 @media(max-width:480px){
   #transport{gap:4px}
-  #ride{padding:0 8px;font-size:12px;gap:4px}
+  #ride,#touch-return{padding:0 8px;font-size:12px;gap:4px}
 }
 @media(max-width:420px){#brand .bf-brand{--bf-brand-unit:.9px}}
 @media(max-width:360px){
   #brand .bf-brand{--bf-brand-unit:.8px}
   #tools button,#tools a{width:36px}
-  #ride{padding:0 4px}
-  #ride [data-icon]{display:none}
-  #trip{letter-spacing:0}
+  #ride,#touch-return{padding:0 4px}
+  #city:is([data-phase=street],[data-phase=approach]) #ride [data-icon]{display:none}
+  #trip,#touch-return>.duo{letter-spacing:0}
 }
 @media(max-width:304px){
   #brand .bf-brand__words{display:none}

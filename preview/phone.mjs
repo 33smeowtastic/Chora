@@ -1,4 +1,4 @@
-import {label,localizeAttr} from './bilingua.mjs'
+import {caption,label} from './bilingua.mjs'
 
 const byId=id=>document.getElementById(id)
 const coarse=matchMedia('(pointer:coarse)')
@@ -117,17 +117,18 @@ export function installTouch({descend,neutral}){
   const city=byId('city')
   instructions(city)
   tapToCentre(city,neutral)
-  // At the top the normal lift key has faded with the inactive controls.
-  // Give the existing return action a touch target outside that group.
-  const turn=document.createElement('button')
-  turn.type='button'
-  turn.id='touch-return'
-  localizeAttr(turn,'aria-label','下行','Go down')
-  label(turn,'下行','Go down')
+  // Let the browser measure the longest action in the current language
+  // and font. Never read layout from the travel loop.
+  const turn=byId('touch-return'),labels=[byId('trip'),turn.querySelector('.duo')]
+  function sizeLabels(){
+    const longest=caption('重新上行')
+    for(const el of labels)el.dataset.measure=longest
+  }
+  sizeLabels()
+  window.addEventListener('chora:language',sizeLabels)
   turn.addEventListener('click',()=>{
-    if(!coarse.matches||city.inert||city.hasAttribute('data-jetty'))return
+    if(turn.hidden||city.inert||city.hasAttribute('data-jetty'))return
     const phase=city.dataset.phase
     if(phase==='docked'||phase==='opening'||phase==='waiting'&&city.hasAttribute('data-retry'))descend()
   })
-  byId('release').after(turn)
 }

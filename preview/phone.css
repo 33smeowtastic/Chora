@@ -360,9 +360,30 @@
   #instructions .here [lang] {display:inline;margin-left:8px}
 }
 
-#touch-return {display:none}
+/* One slot above Settings, including short landscape views without a
+   location title. On failure put the safe way down directly above Retry. */
+#city:is([data-phase=up],[data-phase=down],[data-phase=docked],[data-phase=opening],[data-phase=waiting]) #travel {
+  flex-direction:row;align-items:flex-end;bottom:calc(var(--bf-chrome-bottom) + 52px)
+}
+#city:not([data-phase=street],[data-phase=approach]) #travel #transport {
+  flex:none;width:auto;margin-left:auto;flex-direction:column-reverse;gap:8px
+}
+@media (orientation:landscape) and (max-height:380px) {
+  /* Leave room for the link to the upper site, even at 140% text. */
+  #city[data-phase=waiting][data-retry] #travel #transport {flex-direction:row-reverse}
+}
+#city[data-jetty] #travel :is(#ride,#touch-return) {pointer-events:none}
+/* The two actions share the width of the longer localized text. The
+   measuring copy occupies the same grid cell and is never announced. */
+#city:not([data-phase=street],[data-phase=approach]) #transport [data-measure] {
+  display:inline-grid;place-items:center
+}
+#city:not([data-phase=street],[data-phase=approach]) #transport [data-measure]::after {
+  content:attr(data-measure);visibility:hidden;pointer-events:none;grid-area:1/1
+}
+#city:not([data-phase=street],[data-phase=approach]) #transport [data-measure] > * {grid-area:1/1}
 @media (pointer:coarse) {
-  #city #release,#city #touch-return {
+  #city #release {
     --landing:max(10%,calc(var(--bf-chrome-bottom) + 52px));
     bottom:var(--landing);height:56px;position:fixed;z-index:4
   }
@@ -371,32 +392,9 @@
     letter-spacing:0;font-size:15px;padding-inline:8px
   }
   #city #release small {letter-spacing:0;font-size:11px}
-  #city #touch-return {
-    left:calc(50% + min(68px,calc(50vw - 98px)));width:72px;
-    color:var(--ivory);border:1px solid var(--hair);border-radius:8px;
-    background:#141414e6;font-size:14px;opacity:0;pointer-events:none;
-    visibility:hidden;display:inline-flex;
-    transition:opacity .15s ease,visibility 0s .15s,transform .14s var(--pace)
-  }
-  /* The mobile action row and the lift panel share a rectangle. Fade the
-     outgoing text first. Keep the return target stationary while the door
-     opens, until the same handover marker as the rest of the chrome. */
-  #city:is([data-phase=opening],[data-phase=down]) #travel .inscription {
-    max-width:calc(50vw + 48px - var(--bf-chrome-left))
-  }
-  #city[data-phase=opening] #ride:disabled {visibility:hidden;opacity:0;pointer-events:none}
-  #city:is([data-phase=docked],[data-phase=opening]):not([data-jetty]) #touch-return,
-  #city[data-phase=waiting][data-retry] #touch-return {
-    opacity:1;visibility:visible;pointer-events:auto;
-    transition:opacity .24s ease .15s,visibility 0s .15s,transform .14s var(--pace)
-  }
-  #city[data-jetty] #touch-return {transition:opacity .46s ease,visibility 0s .46s}
-  #city[data-phase=waiting][data-retry] #touch-return {
-    bottom:calc(var(--bf-chrome-bottom) + 108px);left:auto;right:var(--bf-chrome-right)
-  }
 }
 @media (pointer:coarse) and (prefers-reduced-motion:no-preference) {
-  #city[data-phase=docked] #travel {
+  #city[data-phase=docked] #travel .inscription {
     transition:opacity .15s ease,visibility 0s .15s
   }
   #city[data-phase=docked] #release:not([hidden]) {
@@ -408,13 +406,7 @@
   #city #release[hidden] {
     transition:opacity .15s ease,display .15s allow-discrete
   }
-  #city:is([data-phase=opening],[data-phase=down],[data-phase=up]) #travel {
+  #city:is([data-phase=opening],[data-phase=down],[data-phase=up]) #travel .inscription {
     transition:opacity .29s ease .15s,visibility 0s .15s
   }
-  #city:is([data-phase=up],[data-phase=down]) #ride {
-    transition:opacity .22s ease .15s,visibility 0s .15s,transform .14s,background .14s,color .14s
-  }
-}
-@media (pointer:coarse) and (prefers-reduced-motion:reduce) {
-  #city:is([data-phase]) #touch-return {transition:none!important}
 }

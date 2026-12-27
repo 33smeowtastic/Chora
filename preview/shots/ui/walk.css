@@ -113,16 +113,16 @@
 #city #travel #walk-pad:has([data-pressed]) button:not([data-pressed]){
   color:rgb(240 240 240 / 86%);border-color:rgb(240 240 240 / 42%)
 }
-#city #ride :is(.trip-short,kbd){display:none}
-/* Keep the contextual key on the live lift button. The dock has its own E. */
+#city :is(#ride,#touch-return) :is(.trip-short,kbd){display:none}
+/* The live shortcut replaces the direction arrow on a full keyboard layout. */
 @media(min-width:881px) and (pointer:fine){
-  #city #ride[aria-keyshortcuts="R"] .ride-r,
+  #city :is(#ride,#touch-return)[aria-keyshortcuts="R"] .ride-r,
   #city #ride[aria-keyshortcuts="E L"] .ride-e,
   #city:is([data-phase=down],[data-phase=waiting]) #ride[aria-keyshortcuts="E"] .ride-e{
     display:grid;place-items:center;flex:none;width:20px;height:22px;
     border:1px solid currentColor;border-radius:4px;line-height:1
   }
-  #city #ride:is([aria-keyshortcuts="R"],[aria-keyshortcuts="E L"]) [data-icon],
+  #city :is(#ride,#touch-return):is([aria-keyshortcuts="R"],[aria-keyshortcuts="E L"]) [data-icon],
   #city:is([data-phase=down],[data-phase=waiting]) #ride[aria-keyshortcuts="E"] [data-icon]{display:none}
 }
 /* In a short viewport the actors and the guide can reach 88% of the

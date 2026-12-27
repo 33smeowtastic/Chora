@@ -88,9 +88,33 @@ function impression({xyz,index,parts,key,wall,notice}){
     ctx.fillStyle=metal?'#f00':'#ff0'
     ctx.fill()
   }
-  const tex=new T.CanvasTexture(canvas)
-  tex.anisotropy=wall?2:4
-  return tex
+  return canvas
+}
+
+const slots=['tiles','next','anchor','folio']
+async function preparePlates(){
+  const {nodes,palette}=await readPlates()
+  const plates=nodes.filter(node=>slots.includes(node.id))
+  // The glyphs are triangles in the archive. No font, scene or GPU state
+  // is needed here. Press each face before its hangers are extended.
+  for(const node of plates){
+    node.titlePart=node.parts.find(part=>part[2]==='Title')
+    if(!node.titlePart)continue
+    await new Promise(resume=>setTimeout(resume,0))
+    node.imprint=impression(node)
+  }
+  return {plates,palette}
+}
+
+let pendingCases
+export function prepareCases(){
+  if(!pendingCases){
+    pendingCases=preparePlates()
+    // Loading can fail before the street is assembled. Leave the rejection
+    // on the original promise for installStalls' existing fallback.
+    pendingCases.catch(()=>{})
+  }
+  return pendingCases
 }
 
 const vertex=`
@@ -229,10 +253,11 @@ function brasswork(node,swatches,city){
   geom.setAttribute('position',new T.BufferAttribute(node.xyz,3))
   geom.setAttribute('finish',new T.BufferAttribute(node.key,1))
   geom.setIndex(new T.BufferAttribute(node.index,1))
-  const slot=['tiles','next','anchor','folio'].indexOf(node.id)
+  const slot=slots.indexOf(node.id)
   const surface=({next:3,anchor:4,tiles:5,bench:4,folio:7})[node.id]??6
-  const first=node.parts.find(part=>part[2]==='Title')
-  const transfer=first?impression(node):null
+  const first=node.titlePart
+  const transfer=node.imprint?new T.CanvasTexture(node.imprint):null
+  if(transfer)transfer.anisotropy=node.wall?2:4
   const finishes=node.notice?swatches.map((col,i)=>{
     const entry=node.notice.finishes[i]
     return entry?new T.Color('#'+entry[1]):col
@@ -272,9 +297,13 @@ function brasswork(node,swatches,city){
   return {obj,slot}
 }
 export async function installCases(city,group){
-  const {nodes,palette}=await readPlates()
+  // The mounting step adjusts the backing geometry. Each scene consumes
+  // its own batch exactly once, including direct loads without a warm-up.
+  const batch=prepareCases()
+  pendingCases=null
+  const {plates,palette}=await batch
   const colours=palette.map(([,hex])=>new T.Color('#'+hex))
-  const works=nodes.filter(node=>['tiles','next','anchor','folio'].includes(node.id)).map(node=>brasswork(node,colours,city))
+  const works=plates.map(node=>brasswork(node,colours,city))
   for(const {obj} of works)group.add(obj)
   return (values,camera)=>{
     scratch.copy(camera.position)

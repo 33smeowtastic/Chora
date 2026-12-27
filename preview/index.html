@@ -13,7 +13,12 @@
 <meta property="og:site_name" content="Brothforge · 骨汤造物所">
 <meta property="og:type" content="website">
 <meta property="og:image:alt" content="发条市集里的玄灵、知白与小问答机">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"χώρα（Chora） · 培养皿","description":"培养皿是骨汤造物所的三维机械城。随玄灵和知白穿过发条市集，沿弦桥倒悬而行，乘升降梯穿过水镜，前往玄枝图谱。","url":"https://chora.brothforge.com/","publisher":{"@type":"Organization","name":"骨汤造物所","url":"https://www.brothforge.com/"},"browserRequirements":"JavaScript, WebGL 2"}</script>
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="describedby" type="text/plain" href="https://chora.brothforge.com/llms.txt">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"χώρα（Chora） · 培养皿","description":"培养皿是骨汤造物所的三维机械城。随玄灵和知白穿过发条市集，沿弦桥倒悬而行，乘升降梯穿过水镜，前往玄枝图谱。","url":"https://chora.brothforge.com/","publisher":{"@type":"Organization","name":"骨汤造物所","url":"https://www.brothforge.com/","alternateName":"Brothforge"},"browserRequirements":"JavaScript, WebGL 2","inLanguage":["zh-CN","en"],"image":"https://chora.brothforge.com/arcade.webp","alternateName":["培养皿","Chora","χώρα"],"subjectOf":{"@type":"SoftwareSourceCode","codeRepository":"https://github.com/33smeowtastic/Chora","name":"Chora","programmingLanguage":"JavaScript","license":"https://github.com/33smeowtastic/Chora/blob/main/LICENSE"},"featureList":["步行与沿轨漫游","探索发条市集","搭乘升降梯前往玄枝图谱"],"hasPart":{"@type":"CollectionPage","url":"https://chora.brothforge.com/market","name":"发条市集 · Stall & Sprocket"}}</script>
 <link rel="stylesheet" href="./brand/brand-lockup.css">
 <link rel="stylesheet" href="./frame.css">
 <link rel="stylesheet" href="./crossroads.css">
@@ -35,8 +40,205 @@
 <link rel="stylesheet" href="./shots/folio/visit.css">
 <link rel="stylesheet" href="./arrival.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="modulepreload" href="./arrival.mjs" media="(scripting: enabled)" fetchpriority="high">
+<link rel="modulepreload" href="./district-load.mjs" media="(scripting: enabled)">
+<link rel="modulepreload" href="./upper-stream.mjs" media="(scripting: enabled)">
+<link rel="modulepreload" href="./journey.mjs" media="(scripting: enabled)">
+<link rel="modulepreload" href="./vendor/three.module.min.js" media="(scripting: enabled)">
+<link rel="modulepreload" href="./vendor/three.core.min.js" media="(scripting: enabled)">
+<link rel="modulepreload" href="./vendor/loaders/GLTFLoader.js" media="(scripting: enabled)">
+<link rel="modulepreload" href="./vendor/loaders/KTX2Loader.js" media="(scripting: enabled)">
+<link rel="preload" href="./geometry/city.json" as="fetch" crossorigin="anonymous" media="(scripting: enabled)">
+<link rel="preload" href="./vendor/libs/basis/basis_transcoder.wasm" as="fetch" crossorigin="anonymous" media="(scripting: enabled)">
+<link rel="preload" href="./line.json" as="fetch" crossorigin="anonymous" media="(scripting: enabled)">
+<link rel="preload" href="./ride.json" as="fetch" crossorigin="anonymous" media="(scripting: enabled)">
 </head>
 <body>
+<script>document.documentElement.setAttribute('data-arriving','')</script>
+<section id="load" aria-labelledby="arrival-title">
+  <button type="button" id="arrival-language" aria-label="切换至英文 · Switch to Chinese" hidden><span lang="en">EN</span><span lang="zh-CN">中文</span></button>
+  <div>
+    <div id="mark"></div>
+    <h2 id="arrival-title"><span>χώρα <small>(Chora)</small></span><em>·</em>培养皿</h2>
+    <div id="arrival-progress" hidden>
+      <div class="line" role="progressbar" aria-labelledby="arrival-step" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bar"></i></div>
+      <div class="arrival-reading"><span id="arrival-step" class="duo" role="status" aria-atomic="true"><span lang="zh-CN">准备场景</span><span lang="en">Preparing scene</span></span><output id="percent" aria-live="off">0%</output></div>
+    </div>
+    <div id="arrival-quality">
+      <div class="grades" role="group" aria-label="浏览方式 · Viewing mode">
+        <button type="button" data-launch="fine" hidden><span class="duo"><span lang="zh-CN">精细</span><span lang="en">Detail</span></span></button>
+        <button type="button" data-launch="light" hidden><span class="duo"><span lang="zh-CN">流畅</span><span lang="en">Smooth</span></span></button>
+        <a id="light" href="./market.html"><span class="duo"><span lang="zh-CN">图文</span><span lang="en">Guide</span></span></a>
+      </div>
+    </div>
+    <noscript>
+      <p>培养皿是骨汤造物所的水下机械城。跟玄灵和知白逛发条市集，乘升降梯穿过水镜，便能抵达玄枝图谱。</p>
+      <p>三维漫游需要 JavaScript 和 WebGL 2。点「图文」可以直接查看市集的四家店。</p>
+      <nav aria-label="相关入口"><a href="https://arcanaarbor.brothforge.com/">玄枝图谱</a><a href="https://github.com/33smeowtastic/Chora">GitHub 源码</a></nav>
+    </noscript>
+    <p id="issue" role="status"></p>
+    <button id="reload" class="primary" hidden title="重新加载 · Reload" aria-label="重新加载 · Reload"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 1 1 1 9M4 3v6h6"/></svg></button>
+  </div>
+</section>
+<script>
+{
+  // The first paint must not depend on the module graph. Keep the same
+  // mark and controls alive across the hand-off, even if storage is blocked.
+  const el=id=>document.getElementById(id)
+  const root=document.documentElement,load=el('load'),retry=el('reload'),issue=el('issue')
+  const language=el('arrival-language'),panel=el('arrival-quality')
+  const choices=Array.from(panel.querySelectorAll('[data-launch]'))
+  const get=key=>{try{return localStorage.getItem(key)}catch{}}
+  const english=()=>root.lang==='en'
+  let grade=get('chora/quality')
+  if(grade!=='fine'&&grade!=='light')
+    grade=matchMedia('(max-width:780px) and (pointer:coarse),(max-height:540px) and (pointer:coarse)').matches?'light':'fine'
+  root.lang=get('chora.language')==='en'?'en':'zh-CN'
+  // Use the saved swatch on the first frame. The palette test protects this
+  // minimal copy until the full settings panel can take over.
+  const accents=['#BFF55C','#BB2649','#1ABCCB','#8B1E2D','#A78BFA','#7DD3FC','#F48FB1','#FB923C']
+  const saved=get('chora/accent')
+  const color=/^c[1-8]$/.test(saved)?accents[Number(saved[1])-1]:accents[0]
+  root.style.setProperty('--bf-accent',color)
+  root.style.setProperty('--bf-accent-ink',color===accents[1]||color===accents[3]?'#FFFFFF':'#000000')
+  language.onclick=()=>{
+    root.lang=english()?'zh-CN':'en'
+    try{localStorage.setItem('chora.language',root.lang)}catch{}
+  }
+  function reflect(grade){
+    for(const b of choices){
+      const active=b.dataset.launch===grade
+      b.classList.toggle('primary-choice',active)
+      b.setAttribute('aria-pressed',String(active))
+    }
+  }
+  reflect(grade)
+  for(const button of choices){
+    button.hidden=false
+    button.onclick=()=>{
+      grade=button.dataset.launch
+      reflect(grade)
+      try{localStorage.setItem('chora/quality',grade)}catch{}
+    }
+  }
+  language.hidden=el('arrival-progress').hidden=false
+  load.addEventListener('keydown',event=>{
+    if(event.defaultPrevented||event.isComposing||event.keyCode===229||event.altKey||event.ctrlKey||event.metaKey)return
+    if(!choices.includes(event.target))return
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+      event.preventDefault()
+      const dest=choices[+(event.key==='ArrowRight')]
+      dest.focus()
+      dest.click()
+    }
+  })
+
+  retry.onclick=()=>location.reload()
+  let delayText
+  const slow=setTimeout(()=>{
+    delayText=english()?'Still connecting. You can retry or open the guide.':'连接时间较长，可以重试或打开图文。'
+    issue.textContent=delayText
+    retry.hidden=false
+  },20000)
+  function finish(){
+    clearTimeout(slow)
+    if(delayText&&issue.textContent===delayText){issue.textContent='';retry.hidden=true}
+  }
+  function failed(event){
+    if(event.target?.id!=='launch')return
+    finish()
+    issue.textContent=english()?'The 3D walk is unavailable. Open the guide instead.':'三维漫游暂时无法打开，可直接打开图文。'
+    retry.hidden=false
+    language.hidden=el('arrival-progress').hidden=true
+    for(const button of choices)button.hidden=true
+  }
+  window.addEventListener('error',failed,true)
+  // Keep early taps even if the browser refused a localStorage write.
+  load.connectArrival=(remember,onChange)=>{
+    window.removeEventListener('error',failed,true)
+    delete load.connectArrival
+    for(const button of choices)button.onclick=()=>remember(button.dataset.launch)
+    onChange(reflect)
+    return {grade,finish}
+  }
+  root.removeAttribute('data-arriving')
+
+  // The workshop's idle pose in CSS 3D. Build the 30 edges once, then leave
+  // only transform and opacity tracks running while the street is unpacked.
+  function turnSeed(mark,load,retry){
+    if(!mark.animate||!CSS.supports('transform-style','preserve-3d')||get('chora/calm')==='1')return
+    const motion=matchMedia('(prefers-reduced-motion: reduce)')
+    const span=()=>document.createElement('span')
+    const seed=span(),turn=span(),tilt=span()
+    seed.className='seed'
+    seed.setAttribute('aria-hidden','true')
+    seed.append(turn)
+    turn.append(tilt)
+    const tracks=[]
+    const cycle=2*Math.PI/.00024,yaw=Math.atan(1/Math.SQRT2)
+    function loop(node,frames,duration=cycle){
+      tracks.push(node.animate(frames,{duration,iterations:Infinity}))
+    }
+    function start(){
+      const phi=(1+Math.sqrt(5))/2,r=Math.hypot(1,phi),points=[]
+      for(const a of [-1,1])for(const b of [-phi,phi]){
+        points.push([a,b,0],[0,a,b],[b,0,a])
+      }
+      const phases=Array.from({length:33},(_,i)=>i*Math.PI/16)
+      loop(turn,[yaw,yaw+2*Math.PI].map(b=>({transform:'rotateY('+b+'rad)'})))
+      loop(tilt,phases.map(t=>({transform:'rotateX('+(Math.PI/4+Math.sin(t)*.085)+'rad)'})),cycle/.42)
+      for(const p of points)for(const q of points){
+        if(p===q)break
+        const e=p.map((x,i)=>(x-q[i])/2)
+        if(Math.hypot(...e)>1.01)continue
+        // Edge direction, radial normal and binormal form a local frame.
+        const u=p.map((x,i)=>(x+q[i])/(2*phi))
+        const v=e.map((_,i)=>e[(i+1)%3]*u[(i+2)%3]-e[(i+2)%3]*u[(i+1)%3])
+        const axis=span(),stroke=span()
+        axis.style.transform='translate3d('+u.map(x=>x*phi*.4694/r+'em')+') matrix3d('+[...e,0,...u,0,...v,0,0,0,0,1]+')'
+        axis.append(stroke)
+        tilt.append(axis)
+        // Roll the white ribbon towards the viewer, compensating for perspective
+        // so even the far wires stay fine and none vanish when seen edge-on.
+        let roll=0
+        loop(stroke,phases.map(t=>{
+          const depth=a=>(a[1]+a[2])*Math.SQRT1_2*Math.cos(yaw+t)-a[0]*Math.sin(yaw+t)
+          const z=depth(u)*phi/r,angle=Math.atan2(phi/r/4.8-depth(u),depth(v))
+          roll=angle+Math.round((roll-angle)/Math.PI)*Math.PI
+          return {transform:'rotateX('+roll.toFixed(4)+'rad) scaleY('+((1-z/4.8)/4).toFixed(4)+')',
+            opacity:Math.min(1,.8+.54*z)}
+        }))
+      }
+      mark.append(seed)
+    }
+    function sync(){
+      if(load.hidden){
+        observer.disconnect()
+        motion.removeEventListener('change',sync)
+        document.removeEventListener('visibilitychange',sync)
+        for(const track of tracks)track.cancel()
+        seed.remove()
+        return
+      }
+      const still=motion.matches||!retry.hidden
+      if(!tracks.length&&!still&&!document.hidden)start()
+      seed.hidden=still
+      // Keep turning through the short opacity fade, then release every layer.
+      for(const track of tracks){
+        if(still||document.hidden)track.pause()
+        else if(track.playState==='paused')track.play()
+      }
+    }
+    const observer=new MutationObserver(sync)
+    observer.observe(load,{attributes:true,attributeFilter:['hidden']})
+    observer.observe(retry,{attributes:true,attributeFilter:['hidden']})
+    motion.addEventListener('change',sync)
+    document.addEventListener('visibilitychange',sync)
+    sync()
+  }
+  turnSeed(el('mark'),load,retry)
+}
+</script>
 <main id="city" data-phase="loading" hidden inert>
   <canvas id="world" tabindex="0" aria-label="培养皿。按方向键或 WASD 行走，拖动环顾，E 互动，空格巡游或暂停。 · Chora. Arrows or WASD to walk, drag to look, E to interact, Space to start or pause the tour."></canvas>
   <div id="first-light" hidden aria-label="χώρα 培养皿。造一方奇境，藏万种可能。Worlds Within, Wonders Begin.">
@@ -112,6 +314,7 @@
         <button class="travel-icon" id="view" data-icon="eye" aria-label="切到第一人称 · Switch to first person" aria-keyshortcuts="V"></button>
         <button class="travel-icon" id="map" data-icon="compass" aria-label="地图 · Map" aria-controls="atlas" aria-keyshortcuts="M" hidden></button>
         <button class="primary" id="ride" aria-keyshortcuts="E"><span data-icon="arrowUp"></span><kbd class="ride-e" aria-hidden="true">E</kbd><kbd class="ride-r" aria-hidden="true">R</kbd><span id="trip"><span class="duo">乘梯去玄枝图谱<span lang="en">Lift to Arcana Arbor</span></span></span></button>
+        <button type="button" class="primary" id="touch-return" aria-label="下行 · Go down" aria-keyshortcuts="R" hidden><span data-icon="arrowUp"></span><kbd class="ride-r" aria-hidden="true">R</kbd><span class="duo">下行<span lang="en">Go down</span></span></button>
       </div>
       <div id="airborne" aria-label="飞行控制 · Flight controls" hidden>
         <div id="compass-pad">
@@ -271,11 +474,8 @@
 </dialog>
 <iframe id="arbor" title="玄枝图谱 · Arcana Arbor" inert allow="fullscreen"></iframe>
 <section id="lift-progress" hidden>
-  <div class="lift-readout">
-    <div class="lift-line"><span class="lift-task" role="status"></span><span class="lift-value" aria-hidden="true"></span></div>
-    <div class="lift-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
-    <small></small>
-  </div>
+  <span class="lift-task" role="status" aria-atomic="true"></span>
+  <span role="progressbar" aria-valuemin="0" aria-valuemax="100"></span>
   <button type="button" hidden></button>
 </section>
 <div id="boundary" hidden>
@@ -286,36 +486,6 @@
   <div id="domain" role="status" aria-live="polite" aria-atomic="true"></div>
   <button id="exit-watch" data-icon="close" aria-label="跳过守望者" aria-keyshortcuts="Escape" title="跳过守望者（Esc）" hidden></button>
 </div>
-<section id="load" aria-labelledby="arrival-title">
-  <button type="button" id="arrival-language" aria-label="切换至英文 · Switch to Chinese" hidden><span lang="en">EN</span><span lang="zh-CN">中文</span></button>
-  <div>
-    <div id="mark"></div>
-    <h2 id="arrival-title"><span>χώρα <small>(Chora)</small></span><em>·</em>培养皿</h2>
-    <div id="arrival-progress" hidden>
-      <div class="line" role="progressbar" aria-labelledby="arrival-step" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bar"></i></div>
-      <div class="arrival-reading"><span id="arrival-step" class="duo" role="status" aria-atomic="true">准备场景<span lang="en">Preparing scene</span></span><output id="percent" aria-live="off">0%</output></div>
-    </div>
-    <div id="arrival-quality">
-      <div class="grades" role="group" aria-label="浏览方式 · Viewing mode">
-        <button type="button" data-launch="fine" hidden><span class="duo">精细<span lang="en">Detail</span></span></button>
-        <button type="button" data-launch="light" hidden><span class="duo">流畅<span lang="en">Smooth</span></span></button>
-        <a id="light" href="./market.html"><span class="duo">图文<span lang="en">Guide</span></span></a>
-      </div>
-    </div>
-    <p id="issue" role="status"></p>
-    <button id="reload" class="primary" hidden title="重新加载 · Reload" aria-label="重新加载 · Reload"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 1 1 1 9M4 3v6h6"/></svg></button>
-  </div>
-  <noscript>三维漫游需要 JavaScript 与 WebGL 2，可直接打开图文。 <span lang="en">The 3D walk needs JavaScript and WebGL 2. You can still open the guide.</span></noscript>
-</section>
-<script>
-  document.getElementById('reload').onclick=()=>location.reload()
-  window.addEventListener('error',event=>{
-    if(event.target?.id==='launch'){
-      document.getElementById('issue').textContent=document.documentElement.lang==='en'?'The 3D walk is unavailable. Open the guide instead.':'三维漫游暂时无法打开，可直接打开图文。'
-      document.getElementById('reload').hidden=false
-    }
-  },true)
-</script>
 <script type="module" src="./language.mjs"></script>
 <script type="module" src="./shots/ui/theme.mjs"></script>
 <script type="module" id="launch" src="./arrival.mjs"></script>
