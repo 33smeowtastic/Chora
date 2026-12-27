@@ -47,3 +47,32 @@ html:lang(en) #arrival-language [lang=en],html:not(:lang(en)) #arrival-language 
 @media (prefers-reduced-motion:reduce){
   #load .grades>:is(button,a),#exposure #filmback #simple,#load #bar{transition:none}
 }
+
+/* Remain on the water seal until the published scene has a usable reflection. */
+#lift-progress{
+  position:fixed;z-index:5;left:50%;transform:translateX(-50%);
+  bottom:max(calc(var(--bf-chrome-bottom) + 116px),19dvh);
+  width:max-content;max-width:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right));
+  padding:12px 16px;border-radius:4px;background:rgb(15 15 15 / 91%);color:var(--ivory);
+  font:400 calc(13px * var(--ui-scale,1))/1.45 var(--letters);pointer-events:none;
+  align-items:center;gap:14px
+}
+#lift-progress:not([hidden]){display:flex;animation:lift-in .21s var(--pace)}
+#lift-progress .lift-readout{width:clamp(200px,30vw,256px);min-width:0}
+#lift-progress .lift-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+#lift-progress .lift-value{font-variant-numeric:tabular-nums}
+#lift-progress small{display:block;color:#cecece;font-size:calc(12px * var(--ui-scale,1))}
+#lift-progress .lift-meter{overflow:hidden;height:3px;background:#ffffff30;margin:8px 0 6px}
+#lift-progress i{display:block;height:100%;background:var(--bf-accent,#bff55c);transform-origin:left;transition:transform .21s ease}
+#lift-progress .lift-meter:not([aria-valuenow]) i{width:32%;animation:lift-search 1.65s ease-in-out infinite alternate}
+#lift-progress button{pointer-events:auto;flex:none;min-width:52px;height:44px;padding-inline:6px;border:1px solid #ffffff4a;border-radius:5px;color:inherit}
+#lift-progress button:is(:hover,:focus-visible){border-color:var(--bf-accent,#bff55c)}
+@keyframes lift-in{from{opacity:0}}
+@keyframes lift-search{from{transform:translateX(-35%)}to{transform:translateX(245%)}}
+@media(max-height:505px){
+  #lift-progress{bottom:auto;top:calc(var(--bf-chrome-top) + 50px);padding-block:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  #lift-progress:not([hidden]),#lift-progress .lift-meter i{animation:none!important;transition:none}
+  #lift-progress .lift-meter:not([aria-valuenow]) i{visibility:hidden}
+}

@@ -1,5 +1,5 @@
-// Only the lossless B78 geometry may travel ahead of the forward shuttle.
-// The mounted edition owns its loader and always has a working gzip path.
+// The forward shuttle warms only data from the verified tree edition.
+// The mounted scene keeps its own loader and gzip fallback.
 let offer,slot
 // The only worker this client expects. Verify its full executable digest on
 // the server too; a stale tab must not start an unfamiliar restore program.
@@ -42,6 +42,7 @@ export function benefit(grade,ram,link,entries,confirmed){
 }
 
 export function stopCanopy(){
+  secondary?.abort();secondary=null
   slot?.cancel()
 }
 
@@ -56,11 +57,12 @@ export function matchCanopy(frame,portal){
   return slot.attach(portal.revision)
 }
 
-export function prepareCanopy(frame,grade,confirmed){
+export function prepareCanopy(frame,grade,confirmed,portal){
   if(!offer||slot||frame.hasAttribute('src')||!globalThis.structuredClone||!globalThis.crypto?.subtle)return
   if(!benefit(grade,navigator.deviceMemory,navigator.connection,performance.getEntriesByType('resource'),confirmed))return
   const [manifest,module,...identity]=offer.split(' ')
   const key=identity.join(' ')
+  if(portal&&canopyKey(portal)!==key)return
   let worker
   try{worker=new Worker('/_packs/grove/'+module,{type:'module'})}catch{return}
   let resolve,timer,update,subscribed=false,fraction=0,revision
@@ -117,4 +119,122 @@ export function prepareCanopy(frame,grade,confirmed){
   worker.onerror=worker.onmessageerror=cancel
   watchdog()
   try{worker.postMessage({manifest})}catch{cancel()}
+}
+
+// Smooth mode and small phones use the publisher's original gzip file.
+// Buffer only compressed chunks during the crossing. Decompress on demand
+// straight into the buffer that will be transferred to the mounted scene.
+const primary='grove/b78-geometry.bin.gz'
+let secondary
+async function receive(edition,item,signal,accept){
+  const url='/arbor/'+edition+'/'+item.path
+  const response=await fetch(url,{signal,redirect:'error',priority:'low'})
+  if(response.status!==200||!response.body||response.headers.get('X-Chora-Arbor')!==edition||
+      response.headers.get('ETag')!=='"'+item.sha256+'"'){
+    await response.body?.cancel()
+    throw Error('Changed waterline resource')
+  }
+  const reader=response.body.getReader()
+  let n=0
+  try{
+    while(true){
+      const {done,value}=await reader.read()
+      if(done)break
+      n+=value.byteLength
+      if(n>item.bytes)throw Error('Waterline resource too long')
+      accept(value,n)
+    }
+    if(n!==item.bytes)throw Error('Waterline resource incomplete')
+  }finally{await reader.cancel().catch(()=>{})}
+}
+
+function ahead(frame,edition,key,item){
+  const abort=new AbortController()
+  let timer,borrowed=false,total=0,progress
+  const watch=()=>{clearTimeout(timer);timer=setTimeout(cancel,32000)}
+  const job=slot={frame,key,cancel,attach}
+  const compressed=new ReadableStream({
+    async start(controller){
+      try{
+        await receive(edition,item,abort.signal,(data,n)=>{
+          if(slot!==job)throw Error('Left the shuttle')
+          watch();total=n
+          controller.enqueue(data)
+          progress?.(n)
+        })
+        controller.close()
+        if(slot===job&&!borrowed){clearTimeout(timer);timer=setTimeout(cancel,45000)}
+      }catch(error){
+        controller.error(error)
+        cancel()
+      }
+    }
+  })
+  watch()
+  function cancel(){
+    if(job!==slot)return
+    slot=null
+    clearTimeout(timer)
+    abort.abort()
+    if(!compressed.locked)compressed.cancel().catch(()=>{})
+    delete frame.choraCanopy
+  }
+  function attach(revision){
+    if(revision!==edition){cancel();return false}
+    if(borrowed)return false
+    frame.choraCanopy=async({signal,onBytes,encodedBytes=item.bytes,decodedBytes}={})=>{
+      if(slot!==job||borrowed)return null
+      if(signal?.aborted||encodedBytes!==item.bytes||!Number.isSafeInteger(decodedBytes)||
+          decodedBytes<=0||decodedBytes>64*1024*1024){cancel();return null}
+      borrowed=true
+      signal?.addEventListener('abort',cancel,{once:true})
+      let decoder
+      try{
+        progress=onBytes;progress?.(total);watch()
+        const bytes=new Uint8Array(decodedBytes)
+        decoder=compressed.pipeThrough(new DecompressionStream('gzip'),{signal:abort.signal}).getReader()
+        let cursor=0
+        for(;;){
+          const {done,value}=await decoder.read()
+          if(done)break
+          if(slot!==job||cursor+value.byteLength>decodedBytes)return null
+          bytes.set(value,cursor);cursor+=value.byteLength
+        }
+        return slot===job&&cursor===decodedBytes?bytes.buffer:null
+      }catch{return null}
+      finally{
+        signal?.removeEventListener('abort',cancel)
+        cancel()
+        await decoder?.cancel().catch(()=>{})
+      }
+    }
+    return true
+  }
+}
+
+// No JavaScript, textures, renderer or audio context is started here.
+// The two smaller files go to the ordinary immutable HTTP cache, in order.
+export function warmGrove(frame,portal,link=navigator.connection){
+  if(frame.hasAttribute('src')||link?.saveData)return
+  const key=canopyKey(portal)
+  if(!key)return
+  const entry=path=>portal.files.find(f=>f.path===path)
+  const item=entry(primary)
+  if(!slot&&item.bytes<=25*1024*1024&&globalThis.DecompressionStream&&globalThis.structuredClone&&globalThis.ReadableStream)
+    ahead(frame,portal.revision,key,item)
+  if(secondary||['slow-2g','2g'].includes(link?.effectiveType))return
+  const abort=secondary=new AbortController()
+  const timer=setTimeout(()=>abort.abort(),28000)
+  async function fill(){
+    for(const path of ['grove/trunk.glb.gz','grove/b78-materials.bin']){
+      if(abort.signal.aborted||frame.hasAttribute('src'))break
+      const part=entry(path)
+      if(part&&hash(part.sha256)&&part.bytes>0&&part.bytes<=8*1024*1024)
+        await receive(portal.revision,part,abort.signal,()=>{})
+    }
+  }
+  fill().catch(()=>{}).finally(()=>{
+    clearTimeout(timer)
+    if(secondary===abort)secondary=null
+  })
 }

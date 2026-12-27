@@ -206,16 +206,18 @@ class Landing {
   music(media){
     this.media=media
     this.song=this.clock.createGain()
-    this.song.gain.value=.012*this.volume.music/100
-    this.song.connect(this.input)
+    this.song.gain.value=.012
+    // Keep the player's volume control independent of both the opening
+    // phrase and the crossing. A drag must not restart either envelope.
+    this.songLevel=this.clock.createGain()
+    this.songLevel.gain.value=this.volume.music/100
+    this.song.connect(this.songLevel)
+    this.songLevel.connect(this.input)
     return this.song
   }
   adjust(channel){
     if(channel==='effects')slide(this.clock,this.air.gain,.72*this.volume.effects/100)
-    else if(this.song){
-      if(this.upper)this.prelude(true)
-      else slide(this.clock,this.song.gain,.012*this.volume.music/100)
-    }
+    else if(this.songLevel)slide(this.clock,this.songLevel.gain,this.volume.music/100)
   }
   // The first attack of the tree's own recording is 3.14 s into the file,
   // well after the wind has crossed over. Let just that note grow out of the
@@ -227,7 +229,7 @@ class Landing {
     g.setValueAtTime(held,now)
     if(!open)return
     const at=this.media.currentTime||0
-    const level=t=>(.012+.988*between(t,3.07,6.97))*this.volume.music/100
+    const level=t=>.012+.988*between(t,3.07,6.97)
     g.linearRampToValueAtTime(level(at+.15),now+.15)
     for(let i=0;i<=39;i++){
       const t=3.07+i*.1
@@ -265,7 +267,9 @@ class Landing {
     const now=this.clock.currentTime,tree=this.input.gain
     const a=city.value/full,b=tree.value,r=Math.hypot(a,b)
     const end=upper?Math.PI/2:0,start=r>1e-5?Math.atan2(b,a):end
-    const seconds=upper?2.6:2.3
+    // On the way back the doors move for about four seconds before the
+    // cabin descends. Keep the upper music alive across that whole motion.
+    const seconds=upper?2.6:4.6
     for(const gain of [city,tree]){
       const held=gain.value
       gain.cancelScheduledValues(now)
@@ -365,9 +369,12 @@ export class Ambience {
       if(previous!==phase){
         previous=phase
       }
-      const ashore=phase==='explore'
+      // A return from a branch can take several seconds just to face the lift.
+      // Keep the shared graph until the observer actually hands back the view.
+      const returning=phase==='departing'&&this.ashore
+      const ashore=phase==='explore'||returning
       const silent=(ashore||phase==='departing')&&muted
-      const hand=silent||ashore&&tree.classList.contains('audio-playing')
+      const hand=silent||ashore&&(tree.classList.contains('audio-playing')||returning&&this.bank?.upper===true)
       if(ashore===this.ashore&&hand===this.handed&&silent===this.silent)return
       this.silent=silent
       if(silent)this.hush()
@@ -447,12 +454,13 @@ export class Ambience {
   // Set up one silent graph in parallel with the city download. Fetch no
   // sound clips and connect no sources until the first trusted interaction.
   prime(){
-    if(!this.context&&window.AudioContext){
+    const Context=window.AudioContext||window.webkitAudioContext
+    if(!this.context&&Context){
       let c
-      try{c=new window.AudioContext({sampleRate:48000,latencyHint:'interactive'})}
+      try{c=new Context({sampleRate:48000,latencyHint:'interactive'})}
       catch(e){
         if(e.name!=='NotSupportedError'&&e.name!=='RangeError')throw e
-        c=new window.AudioContext({latencyHint:'interactive'})
+        c=new Context({latencyHint:'interactive'})
       }
       this.context=c
       const master=this.master=c.createGain()
@@ -500,7 +508,7 @@ export class Ambience {
     }
   }
   async start(force=false){
-    if(this.quiet||!window.AudioContext)return
+    if(this.quiet||!(window.AudioContext||window.webkitAudioContext))return
     this.prime()
     if(!this.engaged){
       this.engaged=true

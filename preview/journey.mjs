@@ -24,8 +24,8 @@ import {mapRoom,adjust,profile} from './survey.mjs'
 import {installTouch} from './phone.mjs'
 import {onQuality} from './quality.mjs'
 import {stopStreet} from './district-load.mjs'
-import {approachArbor,openArbor,closeArbor} from './arbor.mjs'
-import {stopCanopy} from './upper-stream.mjs'
+import {approachArbor,leaveShuttle,openArbor,closeArbor} from './arbor.mjs'
+import {liftDisplay,percentOf} from './lift-progress.mjs'
 import {World} from './world.mjs'
 import {bindExhibits} from './first-view.mjs'
 import {RailCamera,names,takeKeys,takeLimit} from './rail-camera.mjs'
@@ -55,7 +55,7 @@ const cinemaClock=new URLSearchParams(location.search).get('fps')==='48'&&!match
 let world,survey,phase='loading',time=null,paused=false,valid=false,run=false,goal=null,entry=false
 let d=0,speed=0,stepper=0,nudging=false,clock=0,last=0,lastVisible=0,startTravel=0,reduced=accessibility.matches
 let view=0,first=false,ready=false,posed=false,failed=false,upperReady=false,problem=''
-let noticeTimer=null,issueTimer=null,delayTimer=null,frames=0,checkIn=0,touched=false,slower=0,faster=0
+let noticeTimer=null,frames=0,checkIn=0,touched=false,slower=0,faster=0
 let userInput=null,tabFocus=false,picker=null,tilt=null
 const rig=new RailCamera(),meridian=new Meridian()
 const boundary=new Boundary(amb,announce,()=>!!world?.companions?.revealReady)
@@ -481,7 +481,10 @@ function progress(v){
   id('percent').value=percent+'%'
 }
 function showError(error){
-  stopStreet();stopCanopy()
+  stopStreet();crossing.end()
+  connection++;arborDoc=null
+  closeArbor(frame)
+  amb.releaseLanding()
   boundary.root.hidden=true
   city.classList.remove('seized')
   console.error(error)
@@ -810,13 +813,13 @@ function joined(){
   return !!(!failed&&ready&&posed&&upperReady&&world?.waterline.ready)
 }
 function acceptMirror(){
-  if(!joined())return
-  clearTimeout(delayTimer)
+  if(!joined()||phase==='arriving')return
+  crossing.end()
 }
 // A live document owns a camera, a reflection and an audio graph together.
 // Release all three before switching documents, even after a silent failure.
 function detachUpper(){
-  clearTimeout(issueTimer);clearTimeout(delayTimer)
+  crossing.end()
   ready=posed=false
   amb.releaseLanding()
   world.waterline.clear();frame.classList.remove('registered')
@@ -836,6 +839,7 @@ function missed(message){
     closeArbor(frame)
   }
   if(phase==='waiting'){
+    if(city.classList.contains('cleared'))quiet(false)
     announce(matchMedia('(pointer:coarse)').matches?'水镜接驳未完成。可重试或返回。':'水镜接驳未完成。可重试或按 R 返回。',0)
     const notice=id('notice')
     if(!notice.querySelector('a')){
@@ -853,14 +857,23 @@ function missed(message){
 // reflection and the camera pose. Never give control to the new document
 // on the strength of a ready message from the old one.
 let arborDoc=null,connection=0
-function watchPassage(){
-  clearTimeout(delayTimer);clearTimeout(issueTimer)
-  if(failed||document.hidden)return
-  if(phase==='arriving'){
-    issueTimer=setTimeout(()=>{if(!document.hidden&&phase==='arriving')missed('进入上界超时')},45000)
-  }else if(!joined()&&['up','docked','opening','waiting'].includes(phase)){
-    delayTimer=setTimeout(()=>{if(!document.hidden&&!joined()&&['up','docked','opening','waiting'].includes(phase))missed('等待玄枝图谱超时')},45000)
+function passageState(){
+  if(failed)return null
+  const entering=phase==='arriving'
+  if(!entering&&(joined()||!['up','docked','opening','waiting'].includes(phase)))return null
+  return {
+    entering,posed,percent:percentOf(frame),
+    hold:entering||phase==='waiting'||phase==='up'&&time>=Gate.below,
+    covered:entering||city.hasAttribute('data-jetty')||city.classList.contains('cleared'),
+    timeout:()=>missed(entering?'进入上界超时':'等待玄枝图谱超时')
   }
+}
+const crossing=liftDisplay(passageState,()=>{
+  if(phase==='arriving'){crossing.end();getOff()}
+  else if(phase==='up'||phase==='waiting')descend()
+})
+function watchPassage(){
+  crossing.start()
 }
 function observeDocument(){
   const doc=frame.contentDocument
@@ -877,10 +890,10 @@ function observeDocument(){
 }
 frame.addEventListener('load',()=>{
   if(!frame.hasAttribute('src')||frame.contentDocument?.URL==='about:blank'||observeDocument())return
-  clearTimeout(delayTimer)
   missed('上界页面未能打开')
 })
 function prepareUpper(retry=false){
+  withdrawing=false
   world.prepareJourney?.()
   const ticket=++connection
   if(retry){failed=false;problem=''}
@@ -905,7 +918,7 @@ window.addEventListener('message',e=>{
       posed=true;acceptMirror();break
     case 'arbor:entered':
       if(phase!=='arriving')break
-      clearTimeout(issueTimer);setPhase('upper');performance.mark('chora:observer')
+      crossing.end();setPhase('upper');performance.mark('chora:observer')
       break
     case 'arbor:sound':
       if(phase==='upper'&&typeof e.data.enabled==='boolean')sound(e.data.enabled)
@@ -947,8 +960,19 @@ async function getOff(){
   post('chora:pause')
   descend()
 }
+// A quick change of direction inside the seal can reuse the same download.
+let withdrawing=false
+function dropUnfinished(){
+  withdrawing=false
+  if(joined()||failed)return
+  connection++;arborDoc=null
+  detachUpper()
+  closeArbor(frame)
+}
 function descend(){
-  clearTimeout(issueTimer)
+  crossing.end()
+  withdrawing=!joined()&&!failed
+  if(withdrawing&&!frame.hasAttribute('src'))dropUnfinished()
   announce('')
   neutral()
   setPhase('down')
@@ -1000,7 +1024,7 @@ function walkStation(dt){
   if(tram!==platform.tram){
     leaveControls()
     if(platform.tram>0)approachArbor(frame,profile.grade)
-    if(platform.tram<0&&!frame.hasAttribute('src'))stopCanopy()
+    if(platform.tram<0&&!frame.hasAttribute('src'))leaveShuttle()
   }
   if(platform.inCabin(time)){
     entry=false
@@ -1255,6 +1279,7 @@ function stationStep(dt){
     }
   }else if(phase==='down'){
     time=clamp(advanceTo(passage,time,dt*waterRate(time),true,Gate.sill),Gate.sill,survey.top)
+    if(withdrawing&&time<Gate.first)dropUnfinished()
     if(time===Gate.sill){
       passage.rate=0
       leaveControls()
@@ -1526,13 +1551,14 @@ function tick(now){
   }
   const idleStreet=phase==='street'&&!meridian.way&&!platform.align&&!turnView&&!invitation&&!shopFloor?.active&&(!threshold.active||threshold.reunion&&!threshold.interrupted)&&!rig.busy&&(!lenses.free?steady.initial:steady.join===1)&&company.turn===company.heading&&!landmark.moving&&!run&&goal===null&&!speed&&!keys.size&&!userInput&&!stepper&&
     Math.abs((first?1:0)-view)<.01&&!lenses.moving
-  const idle=idleStreet||phase==='approach'&&!platform.tram&&!turnView&&!platform.tap&&!stepper&&!keys.size&&!userInput&&!lenses.moving&&passage.rate===0&&passage.facing===Number(platform.back)
+  const waitingBelow=phase==='up'&&time===Gate.below&&!joined()&&!userInput&&!lenses.moving
+  const idle=waitingBelow||idleStreet||phase==='approach'&&!platform.tram&&!turnView&&!platform.tap&&!stepper&&!keys.size&&!userInput&&!lenses.moving&&passage.rate===0&&passage.facing===Number(platform.back)
   // The player can be still on the rail while the camera is moving
   // through the orrery. Never run that trip on the phone's 67 ms idle
   // clock (longer than the 63 ms simulation cap). Use the same cadence
   // as the desktop take, retaining the ordinary response to active input.
   const cadence=profile.grade==='fine'||meridian.active?41.667:67
-  const until=cinemaClock&&!reduced&&profile.grade==='fine'?1000/48:idle?(reduced?120:cadence):32
+  const until=waitingBelow?84:cinemaClock&&!reduced&&profile.grade==='fine'?1000/48:idle?(reduced?120:cadence):32
   if(last&&now-last<until-1.8)return
   const elapsed=last?Math.max(0,(now-last)*.001):.033
   // The vertical drive already integrates in substeps of 1/120 s.
