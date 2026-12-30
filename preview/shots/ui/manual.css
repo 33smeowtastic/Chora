@@ -130,8 +130,8 @@
   #instructions,#instructions::backdrop,#instructions *,#instructions .guide-tabs::before,
   #city #crossing #folio-notes{transition:none!important}
 }
-#city:has(#motion[aria-pressed=true]) ~ #instructions,
-#city:has(#motion[aria-pressed=true]) ~ #instructions::backdrop,
-#city:has(#motion[aria-pressed=true]) ~ #instructions *,
-#city:has(#motion[aria-pressed=true]) ~ #instructions .guide-tabs::before,
-#city:has(#motion[aria-pressed=true]) #crossing #folio-notes{transition:none!important}
+#city[data-reduced] ~ #instructions,
+#city[data-reduced] ~ #instructions::backdrop,
+#city[data-reduced] ~ #instructions *,
+#city[data-reduced] ~ #instructions .guide-tabs::before,
+#city[data-reduced] #crossing #folio-notes{transition:none!important}

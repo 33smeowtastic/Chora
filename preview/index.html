@@ -2,15 +2,43 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<script id="chora-language">
+(() => {
+  function preferredLanguage() {
+    const supported = value => /^en(?:-|_|$)/i.test(value) ? 'en' : /^zh(?:-|_|$)/i.test(value) ? 'zh-CN' : null;
+    const query = supported(new URLSearchParams(location.search).get('lang'));
+    if (query) return query;
+    if (/^\/en(?:\/|$)/.test(location.pathname || '')) return 'en';
+    try {
+      const saved = supported(localStorage.getItem('chora.language'));
+      if (saved) return saved;
+    } catch { /* Browsing without persistent storage is supported. */ }
+    const system = typeof navigator === 'undefined' ? {} : navigator;
+    const choices = system.languages?.length ? system.languages : [system.language];
+    return choices.map(supported).find(Boolean) || 'zh-CN';
+  }
+  const remember=lang=>{
+    try{localStorage.setItem('chora.language',lang)}catch{}
+    try{
+      const url=new URL(location.href)
+      url.searchParams.set('lang',lang)
+      history.replaceState(history.state,'',url)
+    }catch{}
+  }
+  window.choraLocale={preferredLanguage,remember}
+  document.documentElement.lang=preferredLanguage()
+})()
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>χώρα（Chora） · 培养皿</title>
+<title>χώρα（Chora） · 培养皿｜骨汤造物所</title>
 <meta name="theme-color" content="#111111">
 <meta name="description" content="培养皿是骨汤造物所的三维机械城。随玄灵和知白穿过发条市集，沿弦桥倒悬而行，乘升降梯穿过水镜，前往玄枝图谱。">
+<meta name="robots" content="index, follow">
 <link rel="canonical" href="https://chora.brothforge.com/">
 <meta property="og:title" content="χώρα（Chora） · 培养皿">
 <meta property="og:description" content="培养皿是骨汤造物所的三维机械城。随玄灵和知白穿过发条市集，沿弦桥倒悬而行，乘升降梯穿过水镜，前往玄枝图谱。">
 <meta property="og:url" content="https://chora.brothforge.com/">
-<meta property="og:site_name" content="Brothforge · 骨汤造物所">
+<meta property="og:site_name" content="培养皿">
 <meta property="og:type" content="website">
 <meta property="og:image:alt" content="发条市集里的玄灵、知白与小问答机">
 <meta property="og:image:width" content="1280">
@@ -18,7 +46,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="describedby" type="text/plain" href="https://chora.brothforge.com/llms.txt">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"χώρα（Chora） · 培养皿","description":"培养皿是骨汤造物所的三维机械城。随玄灵和知白穿过发条市集，沿弦桥倒悬而行，乘升降梯穿过水镜，前往玄枝图谱。","url":"https://chora.brothforge.com/","publisher":{"@type":"Organization","name":"骨汤造物所","url":"https://www.brothforge.com/","alternateName":"Brothforge"},"browserRequirements":"JavaScript, WebGL 2","inLanguage":["zh-CN","en"],"image":"https://chora.brothforge.com/arcade.webp","alternateName":["培养皿","Chora","χώρα"],"subjectOf":{"@type":"SoftwareSourceCode","codeRepository":"https://github.com/33smeowtastic/Chora","name":"Chora","programmingLanguage":"JavaScript","license":"https://github.com/33smeowtastic/Chora/blob/main/LICENSE"},"featureList":["步行与沿轨漫游","探索发条市集","搭乘升降梯前往玄枝图谱"],"hasPart":{"@type":"CollectionPage","url":"https://chora.brothforge.com/market","name":"发条市集 · Stall & Sprocket"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://chora.brothforge.com/#website","name":"培养皿","alternateName":["Chora","χώρα"],"url":"https://chora.brothforge.com/","publisher":{"@id":"https://www.brothforge.com/#organization"}},{"@type":"Organization","@id":"https://www.brothforge.com/#organization","name":"骨汤造物所","alternateName":"Brothforge","url":"https://www.brothforge.com/"},{"@type":"WebApplication","name":"χώρα（Chora） · 培养皿","description":"培养皿是骨汤造物所的三维机械城。随玄灵和知白穿过发条市集，沿弦桥倒悬而行，乘升降梯穿过水镜，前往玄枝图谱。","url":"https://chora.brothforge.com/","publisher":{"@id":"https://www.brothforge.com/#organization"},"browserRequirements":"JavaScript, WebGL 2","inLanguage":["zh-CN","en"],"image":"https://chora.brothforge.com/arcade.webp","alternateName":["培养皿","Chora","χώρα"],"subjectOf":{"@type":"SoftwareSourceCode","codeRepository":"https://github.com/33smeowtastic/Chora","name":"Chora","programmingLanguage":"JavaScript","license":"https://github.com/33smeowtastic/Chora/blob/main/LICENSE"},"featureList":["步行与沿轨漫游","探索发条市集","搭乘升降梯前往玄枝图谱"],"hasPart":{"@type":"CollectionPage","url":"https://chora.brothforge.com/market","name":"发条市集 · Stall & Sprocket","@id":"https://chora.brothforge.com/market#page"},"@id":"https://chora.brothforge.com/#app","isPartOf":{"@id":"https://chora.brothforge.com/#website"}}]}</script>
 <link rel="stylesheet" href="./brand/brand-lockup.css">
 <link rel="stylesheet" href="./frame.css">
 <link rel="stylesheet" href="./crossroads.css">
@@ -35,6 +63,9 @@
 <link rel="stylesheet" href="./shots/ui/manual.css">
 <link rel="stylesheet" href="./phone.css">
 <link rel="stylesheet" href="./language.css">
+<link rel="stylesheet" href="./bf-visitor.css">
+<link rel="stylesheet" href="./chora-visitor.css">
+<script defer src="./bf-visitor.js"></script>
 <link rel="stylesheet" href="./shots/ui/passage.css">
 <link rel="stylesheet" href="./shots/ui/text-size.css">
 <link rel="stylesheet" href="./shots/folio/visit.css">
@@ -56,10 +87,10 @@
 <body>
 <script>document.documentElement.setAttribute('data-arriving','')</script>
 <section id="load" aria-labelledby="arrival-title">
-  <button type="button" id="arrival-language" aria-label="切换至英文 · Switch to Chinese" hidden><span lang="en">EN</span><span lang="zh-CN">中文</span></button>
+  <button type="button" id="arrival-language" aria-label="Switch to English" title="Switch to English" hidden><span lang="en">EN</span><span lang="zh-CN">中文</span></button>
   <div>
     <div id="mark"></div>
-    <h2 id="arrival-title"><span>χώρα <small>(Chora)</small></span><em>·</em>培养皿</h2>
+    <h1 id="arrival-title"><span>χώρα <small>(Chora)</small></span><em>·</em>培养皿</h1>
     <div id="arrival-progress" hidden>
       <div class="line" role="progressbar" aria-labelledby="arrival-step" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bar"></i></div>
       <div class="arrival-reading"><span id="arrival-step" class="duo" role="status" aria-atomic="true"><span lang="zh-CN">准备场景</span><span lang="en">Preparing scene</span></span><output id="percent" aria-live="off">0%</output></div>
@@ -74,7 +105,13 @@
     <noscript>
       <p>培养皿是骨汤造物所的水下机械城。跟玄灵和知白逛发条市集，乘升降梯穿过水镜，便能抵达玄枝图谱。</p>
       <p>三维漫游需要 JavaScript 和 WebGL 2。点「图文」可以直接查看市集的四家店。</p>
-      <nav aria-label="相关入口"><a href="https://arcanaarbor.brothforge.com/">玄枝图谱</a><a href="https://github.com/33smeowtastic/Chora">GitHub 源码</a></nav>
+      <nav aria-label="相关入口"><a href="https://www.brothforge.com/">骨汤造物所</a><a href="https://arcanaarbor.brothforge.com/">玄枝图谱</a><a href="https://github.com/33smeowtastic/Chora">GitHub 源码</a></nav>
+      <details lang="en">
+        <summary>Chora · English guide</summary>
+        <p>Explore Brothforge’s underwater mechanical city with Xuanling and Zhibai. Walk through Stall &amp; Sprocket and take the lift through the Water Mirror to Arcana Arbor.</p>
+        <p>The 3D walk needs JavaScript and WebGL 2. The <a href="/market?lang=en">Stall &amp; Sprocket guide</a> lists all four shops.</p>
+        <nav aria-label="Related sites"><a href="https://www.brothforge.com/en/">Brothforge</a><a href="https://arcanaarbor.brothforge.com/?lang=en">Arcana Arbor</a><a href="https://github.com/33smeowtastic/Chora">Source on GitHub</a></nav>
+      </details>
     </noscript>
     <p id="issue" role="status"></p>
     <button id="reload" class="primary" hidden title="重新加载 · Reload" aria-label="重新加载 · Reload"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 1 1 1 9M4 3v6h6"/></svg></button>
@@ -93,7 +130,6 @@
   let grade=get('chora/quality')
   if(grade!=='fine'&&grade!=='light')
     grade=matchMedia('(max-width:780px) and (pointer:coarse),(max-height:540px) and (pointer:coarse)').matches?'light':'fine'
-  root.lang=get('chora.language')==='en'?'en':'zh-CN'
   // Use the saved swatch on the first frame. The palette test protects this
   // minimal copy until the full settings panel can take over.
   const accents=['#BFF55C','#BB2649','#1ABCCB','#8B1E2D','#A78BFA','#7DD3FC','#F48FB1','#FB923C']
@@ -101,9 +137,14 @@
   const color=/^c[1-8]$/.test(saved)?accents[Number(saved[1])-1]:accents[0]
   root.style.setProperty('--bf-accent',color)
   root.style.setProperty('--bf-accent-ink',color===accents[1]||color===accents[3]?'#FFFFFF':'#000000')
+  function updateLanguageHint(){
+    language.title=english()?'切换到中文':'Switch to English'
+    language.setAttribute('aria-label',language.title)
+  }
   language.onclick=()=>{
     root.lang=english()?'zh-CN':'en'
-    try{localStorage.setItem('chora.language',root.lang)}catch{}
+    refreshArrivalLanguage()
+    window.choraLocale.remember(root.lang)
   }
   function reflect(grade){
     for(const b of choices){
@@ -124,7 +165,7 @@
   language.hidden=el('arrival-progress').hidden=false
   load.addEventListener('keydown',event=>{
     if(event.defaultPrevented||event.isComposing||event.keyCode===229||event.altKey||event.ctrlKey||event.metaKey)return
-    if(!choices.includes(event.target))return
+    if(launchFailed||!choices.includes(event.target))return
     if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
       event.preventDefault()
       const dest=choices[+(event.key==='ArrowRight')]
@@ -134,9 +175,29 @@
   })
 
   retry.onclick=()=>location.reload()
-  let delayText
+  let delayText,launchFailed=false
+  const connectionDelay=()=>english()?'Still connecting. You can retry or open the guide.':'连接时间较长，可以重试或打开图文。'
+  // This fallback also serves visitors whose module requests failed.
+  function refreshArrivalLanguage(){
+    updateLanguageHint()
+    retry.title=english()?'Reload':'重新加载'
+    retry.setAttribute('aria-label',retry.title)
+    const guide=el('light'),url=new URL(guide.href)
+    if(url.pathname==='/market.html')url.pathname='/market'
+    url.searchParams.set('lang',root.lang)
+    if(guide.href!==url.href)guide.href=url.href
+    if(launchFailed){
+      issue.textContent=english()?'The 3D walk is unavailable. Open the guide instead.':'三维漫游暂时无法打开，可直接打开图文。'
+      return
+    }
+    if(delayText&&issue.textContent===delayText)issue.textContent=delayText=connectionDelay()
+    if(['Could not open the walk. Please retry or open the guide.','三维漫游未能打开，可重试或打开图文。'].includes(issue.textContent))
+      issue.textContent=english()?'Could not open the walk. Please retry or open the guide.':'三维漫游未能打开，可重试或打开图文。'
+  }
+  refreshArrivalLanguage()
+  window.addEventListener('chora:language',refreshArrivalLanguage)
   const slow=setTimeout(()=>{
-    delayText=english()?'Still connecting. You can retry or open the guide.':'连接时间较长，可以重试或打开图文。'
+    delayText=connectionDelay()
     issue.textContent=delayText
     retry.hidden=false
   },20000)
@@ -147,10 +208,14 @@
   function failed(event){
     if(event.target?.id!=='launch')return
     finish()
-    issue.textContent=english()?'The 3D walk is unavailable. Open the guide instead.':'三维漫游暂时无法打开，可直接打开图文。'
+    launchFailed=true
     retry.hidden=false
-    language.hidden=el('arrival-progress').hidden=true
-    for(const button of choices)button.hidden=true
+    el('arrival-progress').hidden=true
+    for(const button of choices){
+      button.disabled=button.hidden=true
+      button.onclick=null
+    }
+    refreshArrivalLanguage()
   }
   window.addEventListener('error',failed,true)
   // Keep early taps even if the browser refused a localStorage write.
@@ -241,7 +306,7 @@
 </script>
 <main id="city" data-phase="loading" hidden inert>
   <canvas id="world" tabindex="0" aria-label="培养皿。按方向键或 WASD 行走，拖动环顾，E 互动，空格巡游或暂停。 · Chora. Arrows or WASD to walk, drag to look, E to interact, Space to start or pause the tour."></canvas>
-  <div id="first-light" hidden aria-label="χώρα 培养皿。造一方奇境，藏万种可能。Worlds Within, Wonders Begin.">
+  <div id="first-light" hidden aria-label="χώρα 培养皿。造一方奇境，藏万种可能。 · Chora. Worlds Within, Wonders Begin.">
     <div class="initials" aria-hidden="true">
       <div class="title-gate"><i lang="el">χώρα</i><span>培养皿</span></div>
       <span class="needle"></span>
@@ -254,14 +319,12 @@
     <header class="top">
       <a id="brand" href="https://www.brothforge.com/" target="_blank" rel="noopener noreferrer" aria-label="骨汤造物所首页 · Brothforge home"></a>
       <nav id="tools" aria-label="漫游工具 · Controls">
+        <div id="city-visitor"></div>
         <a id="feedback" data-file="site-feedback-gift" href="https://www.brothforge.com/faq/feedback.html#feedback-q01" target="_blank" rel="noopener noreferrer" aria-label="填写反馈赢「月度共创礼」 · Give feedback for a chance to win a monthly gift"></a>
         <button id="sound" data-icon="sound" aria-label="关闭声音 · Mute" aria-pressed="true"></button>
         <button id="more" data-icon="more" aria-expanded="false" aria-controls="options" aria-label="更多 · More"></button>
         <div id="options">
           <button id="share" data-file="site-share" aria-label="复制培养皿链接 · Copy Chora link"></button>
-          <button id="motion" data-icon="pause" aria-label="减少动态效果 · Reduce motion" aria-pressed="false"></button>
-          <button id="full" data-icon="fullscreen" aria-label="全屏 · Full screen"></button>
-          <button id="conceal" data-icon="eye" aria-label="收起操作栏 (H) · Hide controls (H)" aria-keyshortcuts="H"></button>
         </div>
       </nav>
     </header>
@@ -274,10 +337,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M9 5 12 2l3 3M19 9l3 3-3 3M9 19l3 3 3-3M5 9l-3 3 3 3"/></svg>
       </button>
       <div id="stick" aria-hidden="true"><i></i></div>
-      <button id="tray" class="travel-icon" aria-label="镜头与巡游 · Camera and tour" aria-controls="mode view auto" aria-expanded="false" type="button">
+      <button id="tray" class="travel-icon" aria-label="镜头与巡游 · Camera and tour" aria-controls="mode view auto" hidden aria-expanded="false" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
       </button>
-      <div id="crossing">
+      <div id="roam-tools" role="group" aria-label="视角、巡游和地图 · Camera, tour and map">
         <div class="switcher">
           <button id="mode" aria-expanded="false" aria-controls="takes" aria-label="选择拍摄视角 · Choose a view" aria-keyshortcuts="F"><span data-icon="director"></span><span id="take"><span class="duo">导演跟随<span lang="en">Follow</span></span></span><span data-icon="chevron"></span></button>
           <section hidden id="takes" class="pop" aria-label="拍摄视角 · Camera">
@@ -293,14 +356,18 @@
             <button data-shot="air"><span class="duo">俯瞰培养皿<span lang="en">Chora from above</span></span><span data-icon="arrow"></span></button>
           </section>
         </div>
+        <button class="travel-icon" id="auto" data-icon="play" aria-label="沿轨巡游 · Start the tour" aria-keyshortcuts="Space"></button>
+        <button class="travel-icon" id="map" data-icon="compass" aria-label="地图 · Map" aria-controls="atlas" aria-keyshortcuts="M"></button>
+      </div>
+      <div id="crossing">
         <button id="scale" hidden type="button" aria-label="恢复默认缩放 · Reset zoom" aria-keyshortcuts="0" title="恢复默认缩放 · Reset zoom (0)"><span data-icon="reset"></span><span id="power"></span></button>
         <div id="street-actions">
-          <button id="folio-notes" hidden type="button" aria-haspopup="dialog" aria-controls="shop" aria-keyshortcuts="E B"><kbd aria-hidden="true">E</kbd><span class="duo">项目介绍<span lang="en">About</span></span></button>
-          <button id="visit" hidden aria-keyshortcuts="E B" aria-haspopup="dialog"><kbd>E</kbd><span id="tenant"></span></button>
+          <button id="folio-notes" hidden type="button" aria-haspopup="dialog" aria-controls="shop" aria-keyshortcuts="E B"><span data-icon="door"></span><kbd aria-hidden="true">E</kbd><span class="duo">项目介绍<span lang="en">About</span></span></button>
+          <button id="visit" hidden aria-keyshortcuts="E B" aria-haspopup="dialog"><span data-icon="door"></span><span data-icon="following"></span><kbd>E</kbd><span id="tenant"></span></button>
         </div>
       </div>
       <div class="inscription">
-        <h1 id="place" aria-live="polite" aria-atomic="true"><span class="duo">树根门廊<span lang="en">Root Portico</span></span></h1>
+        <h2 id="place" aria-live="polite" aria-atomic="true"><span class="duo">树根门廊<span lang="en">Root Portico</span></span></h2>
       </div>
       <div id="transport" role="group" aria-label="轨道和升降梯 · Walk and ride">
         <div id="walk-pad" role="group" aria-label="按住行走，轻点走一步 · Hold to walk or tap to take one step">
@@ -310,9 +377,7 @@
           <button id="walk-right" data-walk="d" data-side aria-label="向右走 · Walk right (D)" aria-keyshortcuts="D ArrowRight"><span data-icon="arrow"></span><kbd aria-hidden="true">D</kbd></button>
           <span class="walk-center" aria-hidden="true">行走<span lang="en">Walk</span></span>
         </div>
-        <button class="travel-icon" id="auto" data-icon="play" aria-label="沿轨巡游 · Start the tour" aria-keyshortcuts="Space"></button>
         <button class="travel-icon" id="view" data-icon="eye" aria-label="切到第一人称 · Switch to first person" aria-keyshortcuts="V"></button>
-        <button class="travel-icon" id="map" data-icon="compass" aria-label="地图 · Map" aria-controls="atlas" aria-keyshortcuts="M" hidden></button>
         <button class="primary" id="ride" aria-keyshortcuts="E"><span data-icon="arrowUp"></span><kbd class="ride-e" aria-hidden="true">E</kbd><kbd class="ride-r" aria-hidden="true">R</kbd><span id="trip"><span class="duo">乘梯去玄枝图谱<span lang="en">Lift to Arcana Arbor</span></span></span></button>
         <button type="button" class="primary" id="touch-return" aria-label="下行 · Go down" aria-keyshortcuts="R" hidden><span data-icon="arrowUp"></span><kbd class="ride-r" aria-hidden="true">R</kbd><span class="duo">下行<span lang="en">Go down</span></span></button>
       </div>
@@ -335,16 +400,18 @@
     </div>
     <button id="display" data-icon="filter" aria-label="设置 · Settings" aria-controls="exposure" aria-haspopup="dialog"></button>
     <div class="lower-links">
-      <footer>
-        <a href="https://www.brothforge.com/faq/copyright" target="_blank" rel="noopener noreferrer" data-tip="© 2026 Brothforge" aria-label="© 2026 Brothforge · 版权声明 · Copyright"><span>© 2026 Brothforge</span><b>©</b></a><i aria-hidden="true">|</i>
-        <span tabindex="0" data-tip="含 AI 生成/辅助内容 · AI-generated or assisted content" aria-label="含 AI 生成/辅助内容 · AI-generated or assisted content"><span><span lang="zh-CN">含 AI 生成/辅助内容</span><span lang="en">AI-assisted content</span></span><b>AI</b></span><i aria-hidden="true">|</i>
-        <a href="https://www.brothforge.com/faq/service-privacy" target="_blank" rel="noopener noreferrer" data-tip="服务与隐私 · Terms and privacy" aria-label="服务与隐私 · Terms and privacy"><span><span lang="zh-CN">服务与隐私</span><span lang="en">Terms and privacy</span></span><b><span lang="zh-CN">规则</span><span lang="en">Terms</span></b></a><i aria-hidden="true">|</i>
-        <a href="https://www.brothforge.com/faq/policy.html#policy-q01" target="_blank" rel="noopener noreferrer" data-tip="联系店长 · Contact" aria-label="联系店长 · Contact"><span><span lang="zh-CN">联系店长</span><span lang="en">Contact</span></span><b><span lang="zh-CN">联系</span><span lang="en">Contact</span></b></a>
+      <footer data-bfv-footer aria-label="版权、AI、服务、隐私、退款与联系 · Copyright, AI, terms, privacy, refunds and contact">
+        <a href="https://www.brothforge.com/copyright" target="_blank" rel="noopener noreferrer" data-tip="© Brothforge" aria-label="© Brothforge · 版权声明 · Copyright"><span class="legal-full">© Brothforge</span><b class="legal-short" aria-hidden="true">©</b></a><i aria-hidden="true">|</i>
+        <span tabindex="0" role="note" data-tip="含 AI 生成/辅助内容 · AI-generated or assisted content" aria-label="含 AI 生成/辅助内容 · AI-generated or assisted content"><span class="legal-full"><span lang="zh-CN">含 AI 生成/辅助内容</span><span lang="en">AI-assisted content</span></span><b class="legal-short" aria-hidden="true">AI</b></span><i aria-hidden="true">|</i>
+        <a href="https://www.brothforge.com/terms" target="_blank" rel="noopener noreferrer" data-tip="服务条款 · Terms of Service" aria-label="服务条款 · Terms of Service"><span class="legal-full"><span lang="zh-CN">服务条款</span><span lang="en">Terms of Service</span></span><b class="legal-short" aria-hidden="true"><span lang="zh-CN">条款</span><span lang="en">Terms</span></b></a><i aria-hidden="true">|</i>
+        <a href="https://www.brothforge.com/privacy" target="_blank" rel="noopener noreferrer" data-tip="隐私政策 · Privacy Policy" aria-label="隐私政策 · Privacy Policy"><span class="legal-full"><span lang="zh-CN">隐私政策</span><span lang="en">Privacy Policy</span></span><b class="legal-short" aria-hidden="true"><span lang="zh-CN">隐私</span><span lang="en">Privacy</span></b></a><i aria-hidden="true">|</i>
+        <a href="https://www.brothforge.com/refund" target="_blank" rel="noopener noreferrer" data-tip="退款政策 · Refund Policy" aria-label="退款政策 · Refund Policy"><span class="legal-full"><span lang="zh-CN">退款政策</span><span lang="en">Refund Policy</span></span><b class="legal-short" aria-hidden="true"><span lang="zh-CN">退款</span><span lang="en">Refunds</span></b></a><i aria-hidden="true">|</i>
+        <a href="https://www.brothforge.com/contact" target="_blank" rel="noopener noreferrer" data-tip="联系店长 · Contact the Keeper" aria-label="联系店长 · Contact the Keeper"><span class="legal-full"><span lang="zh-CN">联系店长</span><span lang="en">Contact the Keeper</span></span><b class="legal-short" aria-hidden="true"><span lang="zh-CN">联系</span><span lang="en">Contact</span></b></a>
       </footer>
     </div>
   </div>
   <div id="notice" role="status"></div>
-  <button id="restore" data-icon="eye" aria-label="显示操作栏 · Show controls" hidden></button>
+  <button id="restore" data-icon="eye" aria-label="显示操作栏 · Show controls" aria-keyshortcuts="H Escape" hidden></button>
 </main>
 <dialog id="atlas" aria-labelledby="atlas-title" inert>
   <div class="cap"><h2 id="atlas-title"><span class="duo">地图<span lang="en">Map</span></span></h2><button id="atlas-close" data-icon="close" aria-label="关闭地图 · Close map"></button></div>
@@ -363,62 +430,80 @@
   </div>
   <div id="where"><div><strong id="pin-name" aria-live="polite" aria-atomic="true"></strong><p id="pin-note"></p></div><div class="journeys"><button id="along-rail"><span class="duo">沿轨前往<span lang="en">Walk there</span></span></button><button id="transport-now" class="primary"><span class="duo">传送<span lang="en">Teleport</span></span></button></div></div>
 </dialog>
-<dialog id="exposure" aria-labelledby="display-title" inert>
-  <div class="cap"><h2 id="display-title"><span class="duo">设置<span lang="en">Settings</span></span></h2>
+<dialog id="exposure" class="roaming" aria-labelledby="display-title" inert>
+  <div class="cap"><h2 id="display-title"><span class="duo">漫游设置<span lang="en">Roaming settings</span></span></h2>
     <button id="help" data-icon="help" aria-label="操作说明 · Controls" aria-controls="instructions" aria-haspopup="dialog"></button>
     <button id="exposure-close" autofocus data-icon="close" aria-label="关闭 (Esc) · Close (Esc)" aria-keyshortcuts="Escape"></button>
   </div>
   <div class="setting-column">
-    <div class="preference">
-      <div id="language-caption"><span class="duo">语言<span lang="en">Language</span></span></div>
-      <div id="ui-language" class="segment" role="group" aria-labelledby="language-caption">
-        <button type="button" lang="zh-CN" data-language="zh-CN" aria-pressed="true">中文</button>
-        <button type="button" lang="en" data-language="en" aria-pressed="false">English</button>
+    <section class="setting-group" aria-labelledby="visual-heading">
+      <h3 id="visual-heading"><span class="duo">画面<span lang="en">Display</span></span></h3>
+      <div class="preference">
+        <div id="language-caption"><span class="duo">语言<span lang="en">Language</span></span></div>
+        <div id="ui-language" class="segment" role="group" aria-labelledby="language-caption">
+          <button type="button" lang="zh-CN" data-language="zh-CN" aria-pressed="true">中文</button>
+          <button type="button" lang="en" data-language="en" aria-pressed="false">English</button>
+        </div>
       </div>
-    </div>
-    <div class="preference">
-      <div id="filmback" class="segment" role="group" aria-label="浏览方式 · Viewing mode">
-        <button type="button" data-grade="fine"><span class="duo">精细<span lang="en">Detail</span></span></button>
-        <button type="button" data-grade="light"><span class="duo">流畅<span lang="en">Smooth</span></span></button>
-        <a id="simple" href="./market.html"><span class="duo">图文<span lang="en">Guide</span></span></a>
+      <div class="preference">
+        <div id="filmback" class="segment" role="group" aria-label="浏览方式 · Viewing mode">
+          <button type="button" data-grade="fine"><span class="duo">精细<span lang="en">Detail</span></span></button>
+          <button type="button" data-grade="light"><span class="duo">流畅<span lang="en">Smooth</span></span></button>
+          <a id="simple" href="./market.html"><span class="duo">图文<span lang="en">Guide</span></span></a>
+        </div>
       </div>
-    </div>
-    <div class="preference" id="type-setting">
-      <label for="text-size" class="duo">字号<span lang="en">Text size</span></label>
-      <div class="scale-field">
-        <input id="text-size" type="range" min="100" max="140" step="5" value="100">
-        <output for="text-size" id="size-value">100%</output>
+      <button class="setting" type="button" role="switch" id="motion" aria-checked="true"><span class="duo">环境动效<span lang="en">Ambient motion</span></span><i aria-hidden="true"></i></button>
+      <button class="setting" type="button" role="switch" id="control-calm" aria-checked="false"><span class="duo">防 3D 眩晕<span lang="en">Reduce motion sickness</span></span><i></i></button>
+      <button class="setting" type="button" role="switch" id="full" aria-checked="false"><span class="duo">全屏<span lang="en">Full screen</span></span><i aria-hidden="true"></i></button>
+    </section>
+    <section class="setting-group" aria-labelledby="ui-heading">
+      <h3 id="ui-heading"><span class="duo">界面<span lang="en">Interface</span></span></h3>
+      <div class="preference" id="type-setting">
+        <label for="text-size" class="duo">字号<span lang="en">Text size</span></label>
+        <div class="scale-field">
+          <input id="text-size" type="range" min="100" max="140" step="5" value="100">
+          <output for="text-size" id="size-value">100%</output>
+        </div>
       </div>
-    </div>
-    <button class="setting" type="button" role="switch" id="control-calm" aria-checked="false"><span class="duo">防 3D 眩晕<span lang="en">Reduce motion sickness</span></span><i></i></button>
-    <button class="setting" type="button" role="switch" id="control-map" aria-checked="true"><span class="duo">小地图<span lang="en">Mini-map</span></span><i></i></button>
+      <div id="theme-setting">
+        <div class="theme-copy">
+          <span id="theme-caption" class="duo">主题色<span lang="en">Accent</span></span>
+          <small id="theme-value" aria-live="polite" aria-atomic="true"></small>
+        </div>
+        <div id="theme-swatches" role="radiogroup" aria-labelledby="theme-caption"></div>
+        <button id="theme-reset" type="button" data-icon="reset" aria-label="恢复信号绿 · Reset to signal green" title="恢复信号绿 · Reset to signal green"></button>
+      </div>
+    </section>
   </div>
   <div class="setting-column">
-    <div class="preference sound-level">
-      <label for="level-music" class="duo">背景音乐<span lang="en">Music</span></label>
-      <div class="scale-field">
-        <input id="level-music" type="range" min="0" max="100" step="1" value="100">
-        <output for="level-music" id="value-music">100%</output>
+    <section class="setting-group" aria-labelledby="walk-heading">
+      <h3 id="walk-heading"><span class="duo">漫游<span lang="en">Exploration</span></span></h3>
+      <button class="setting" type="button" role="switch" id="control-map" aria-checked="true"><span class="duo">小地图<span lang="en">Mini-map</span></span><i></i></button>
+      <button class="setting" type="button" role="switch" id="stick-mode" aria-checked="true"><span class="duo">虚拟摇杆<span lang="en">Virtual stick</span></span><i></i></button>
+      <button class="setting" type="button" role="switch" id="motion-tilt" aria-checked="false" hidden><span class="duo">倾斜环顾<span lang="en">Tilt view</span></span><i></i></button>
+      <div id="route-switch" class="preference"></div>
+      <button type="button" class="setting" id="conceal" aria-keyshortcuts="H">
+        <span class="duo">清屏<span lang="en">Hide controls</span></span>
+        <span class="hide-icon" data-icon="hideHud"></span>
+      </button>
+    </section>
+    <section class="setting-group" aria-labelledby="sound-heading">
+      <h3 id="sound-heading"><span class="duo">声音<span lang="en">Audio</span></span></h3>
+      <div class="preference sound-level">
+        <label for="level-music" class="duo">背景音乐<span lang="en">Music</span></label>
+        <div class="scale-field">
+          <input id="level-music" type="range" min="0" max="100" step="1" value="100">
+          <output for="level-music" id="value-music">100%</output>
+        </div>
       </div>
-    </div>
-    <div class="preference sound-level">
-      <label for="level-effects" class="duo">音效<span lang="en">Effects</span></label>
-      <div class="scale-field">
-        <input id="level-effects" type="range" min="0" max="100" step="1" value="100">
-        <output for="level-effects" id="value-effects">100%</output>
+      <div class="preference sound-level">
+        <label for="level-effects" class="duo">音效<span lang="en">Sound effects</span></label>
+        <div class="scale-field">
+          <input id="level-effects" type="range" min="0" max="100" step="1" value="100">
+          <output for="level-effects" id="value-effects">100%</output>
+        </div>
       </div>
-    </div>
-    <button class="setting" type="button" role="switch" id="stick-mode" aria-checked="true"><span class="duo">虚拟摇杆<span lang="en">Virtual stick</span></span><i></i></button>
-    <button class="setting" type="button" role="switch" id="motion-tilt" aria-checked="false" hidden><span class="duo">倾斜环顾<span lang="en">Tilt view</span></span><i></i></button>
-    <div id="route-switch" class="preference"></div>
-    <div id="theme-setting">
-      <div class="theme-copy">
-        <span id="theme-caption" class="duo">主题色<span lang="en">Accent</span></span>
-        <small id="theme-value" aria-live="polite" aria-atomic="true"></small>
-      </div>
-      <div id="theme-swatches" role="radiogroup" aria-labelledby="theme-caption"></div>
-      <button id="theme-reset" type="button" data-icon="reset" aria-label="恢复信号绿 · Reset to signal green" title="恢复信号绿 · Reset to signal green"></button>
-    </div>
+    </section>
   </div>
 </dialog>
 <dialog id="instructions" aria-labelledby="guide" inert>
@@ -434,7 +519,7 @@
       <dl>
         <div><dt><span class="duo">行走<span lang="en">Walk</span></span></dt><dd><span class="duo">按住 ↑ ↓ 或 W / S 进退，侧向用 ← → 或 A / D。按住 Shift 加速。<span lang="en">Hold ↑ ↓ or W / S to walk. Use ← → or A / D in side views. Hold Shift to run.</span></span></dd></div>
         <div><dt><span class="duo">方向键<span lang="en">On screen</span></span></dt><dd><span class="duo">拖动左下角摇杆，松手停步。点图标展开方向键。<span lang="en">Drag the stick at lower left. Release to stop. Tap its icon for arrows.</span></span></dd></div>
-        <div><dt><span class="duo">巡游<span lang="en">Tour</span></span></dt><dd><span class="duo">空格开始或暂停。点右下角可展开或收起操作。<span lang="en">Press Space to start or pause. Expand or hide the controls at the bottom right.</span></span></dd></div>
+        <div><dt><span class="duo">巡游<span lang="en">Tour</span></span></dt><dd><span class="duo">空格开始或暂停。轻触屏幕上沿或下沿，可在右下角选择视角、巡游和地图。<span lang="en">Press Space to start or pause. Tap the top or bottom edge to find the camera, tour and map at bottom right.</span></span></dd></div>
         <div><dt><span class="duo">牵手<span lang="en">Hold hands</span></span></dt><dd><span class="duo">在街上停步，按 E 或点「牵手」。再按 E 或起步松手。<span lang="en">Stop on the street and tap Hold hands or press E. Press E again or walk to let go.</span></span></dd></div>
         <div><dt><span class="duo">树根岔路<span lang="en">At the roots</span></span></dt><dd><span class="duo">在树根岔路按 ↑ 或 W 进站，按 → 或 D 去市集。<span lang="en">At the roots, press ↑ or W for the station, → or D for the market.</span></span></dd></div>
         <div><dt><span class="duo">地图<span lang="en">Map</span></span></dt><dd><span class="duo">点小地图或按 M。选择地点后可传送或沿轨前往。<span lang="en">Tap the mini-map or press M. Pick a stop to teleport or walk along the track.</span></span></dd></div>
@@ -443,6 +528,7 @@
     <section id="guide-page-stops" role="tabpanel" aria-labelledby="guide-stops" tabindex="0" inert>
       <dl>
         <div><dt><span class="duo">发条市集<span lang="en">Stall & Sprocket</span></span></dt><dd><span class="duo">走近店门按 E 或 B 看介绍，按 Esc 关闭。大锅与特调馆暂未开放。<span lang="en">Press E or B at a shop for details. Esc closes the card. The Cauldron &amp; Concoctions is closed for now.</span></span></dd></div>
+        <div><dt><span class="duo">快乐发酵池<span lang="en">The Vat of Fermented Joy</span></span></dt><dd><span class="duo">在地图上选择「快乐发酵池」，传送到南廊门前。两站接通时，按 E 或轻触门牌进入。<span lang="en">On the map, choose The Vat of Fermented Joy to arrive at the South Walk door. When connected, press E or tap the sign to enter.</span></span></dd></div>
         <div><dt><span class="duo">骨汤工坊<span lang="en">Workshop</span></span></dt><dd><span class="duo">第四家可进屋。W / S 进退，A / D 转身，V 切换视角。<span lang="en">Enter the fourth shop. Walk with W / S, turn with A / D and change views with V.</span></span></dd></div>
         <div><dt><span class="duo">展品<span lang="en">Exhibits</span></span></dt><dd><span class="duo">按 E 查看面前展品，也能点编号或按 1–5。Esc 关闭介绍，再按一次回街。<span lang="en">Press E to inspect, tap a number or press 1–5. Esc closes the card, then exits the shop.</span></span></dd></div>
         <div><dt><span class="duo">造物集<span lang="en">Creative Folio</span></span></dt><dd><span class="duo">按 E 查看造物集。到桌前按 E 或 B 查看项目介绍，按 V 或 Esc 返回街道。<span lang="en">Press E to view Creative Folio. At the table, E or B opens project details. V or Esc returns to the street.</span></span></dd></div>
@@ -455,8 +541,8 @@
         <div><dt><span class="duo">环顾<span lang="en">Look around</span></span></dt><dd><span class="duo">拖动画面环顾，双击回正。自由视角或第一人称下，A / D 也可转向。<span lang="en">Drag to look and double-click to face forward. A / D turn in free look or first person.</span></span></dd></div>
         <div><dt><span class="duo">缩放<span lang="en">Zoom</span></span></dt><dd><span class="duo">滚动滚轮或双指开合，按 0 复原。<span lang="en">Scroll or pinch to zoom. Press 0 to reset.</span></span></dd></div>
         <div><dt><span class="duo">机位<span lang="en">Camera</span></span></dt><dd><span class="duo">1 导演跟随，2 翻转远景，3 横版平拍。F 自由环顾，V 切换人称。<span lang="en">1 Follow, 2 Wide shot, 3 Side view. F for free look, V for first or third person.</span></span></dd></div>
-        <div><dt><span class="duo">飞行<span lang="en">Flight</span></span></dt><dd><span class="duo">G 离队或归队。摇杆或 WASD 移动，E 升，Q 降。右下角展开可归队。<span lang="en">G to fly or rejoin. Use the stick or WASD to move, E to rise and Q to descend. Open the lower right controls to rejoin.</span></span></dd></div>
-        <div><dt><span class="duo">取景<span lang="en">Framing</span></span></dt><dd><span class="duo">按 H 收起操作栏，按 Esc 恢复。<span lang="en">Press H to hide the controls and Esc to restore them.</span></span></dd></div>
+        <div><dt><span class="duo">飞行<span lang="en">Flight</span></span></dt><dd><span class="duo">G 离队或归队。摇杆或 WASD 移动，E 升，Q 降。右下角视角菜单可归队。<span lang="en">G to fly or rejoin. Use the stick or WASD to move, E to rise and Q to descend. Rejoin through the camera menu at bottom right.</span></span></dd></div>
+        <div><dt><span class="duo">取景<span lang="en">Framing</span></span></dt><dd><span class="duo">按 H 收起操作栏，按 Esc 恢复。走动时，鼠标靠近屏幕上沿或下沿，或按 Tab 可唤醒工具。<span lang="en">Press H to hide controls and Esc to restore them. During a walk, move to either horizontal edge or press Tab to show the tools.</span></span></dd></div>
         <div><dt><span class="duo">显示<span lang="en">Display</span></span></dt><dd><span class="duo">精细保留原始分辨率，流畅可降低负载，图文可直接浏览项目。开启「防 3D 眩晕」可放缓转向，显示中心点。<span lang="en">Detail keeps full resolution. Smooth reduces the load. Guide opens the project directory. Reduce motion sickness slows turns and adds a centre dot.</span></span></dd></div>
       </dl>
     </section>

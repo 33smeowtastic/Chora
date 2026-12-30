@@ -1,0 +1,167 @@
+#city-visitor:empty,#market-visitor:empty{display:none}
+.chora-visitor-ready #tools>:not(#city-visitor),
+.chora-visitor-ready #city .chrome #display,
+.chora-visitor-ready #exposure .preference:has(#ui-language){display:none!important}
+#tools #city-visitor .bfv-bar button{width:44px;height:44px}
+#market-visitor,#market-language{position:absolute;top:var(--bf-chrome-top);right:var(--bf-chrome-right);z-index:4;min-height:44px}
+#market-language{font-size:13px}
+#market-copied{position:fixed;right:var(--bf-chrome-right);top:calc(var(--bf-chrome-top) + 48px);font-size:12px}
+body:has(#leaf) footer :is(a,span[tabindex]){min-height:44px}
+body:has(#leaf) footer{left:var(--bf-chrome-left)}
+#city .lower-links footer,body:has(#leaf) footer{font-size:10px;line-height:1.5;letter-spacing:0}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+  #city .lower-links footer,body:has(#leaf) footer{gap:8px}
+  #city .lower-links footer>:is(a,span)>span,body:has(#leaf) footer>:is(a,span)>span{display:none}
+  #city .lower-links footer b,body:has(#leaf) footer b{display:inline}
+  #city footer [data-tip]:is(:hover,:focus-visible)::after,body:has(#leaf) footer [data-tip]:is(:hover,:focus-visible)::after{max-width:min(196px,68vw);width:max-content;white-space:normal}
+}
+@media(max-width:480px){#tools #city-visitor .bfv-bar button{width:38px}}
+@media(max-width:359px){#city .chrome #brand .bf-brand,#leaf #brand .bf-brand{--bf-brand-unit:.86px}}
+@media(min-width:781px) and (min-aspect-ratio:11/10){
+  #leaf article{padding-top:max(78px,calc(var(--bf-chrome-top) + 56px))}
+}
+
+/* The trigger precedes the six original items when the toolbar is active. */
+@media(max-width:760px),(max-aspect-ratio:1/1){
+  #city [data-bfv-footer] [data-tip]:nth-last-child(-n+5):is(:hover,:focus-visible)::after,
+  body:has(#leaf) [data-bfv-footer] [data-tip]:nth-last-child(-n+5):is(:hover,:focus-visible)::after{left:auto;right:0;transform:none}
+  body:has(#leaf) [data-bfv-footer] [data-tip]:nth-child(-n+4):is(:hover,:focus-visible)::after{left:0;transform:none}
+}
+@media(max-width:480px){
+  #city [data-bfv-footer]:not([data-bfv-expanded])>i,body:has(#leaf) [data-bfv-footer]:not([data-bfv-expanded])>i{display:none}
+  #city [data-bfv-footer]:not([data-bfv-expanded]),body:has(#leaf) [data-bfv-footer]:not([data-bfv-expanded]){gap:6px}
+}
+
+/* A keyboard-accessible reading path when scripts are unavailable. */
+#load noscript details,#leaf noscript details{font:400 14px/1.65 var(--letters);text-align:left;overflow-wrap:anywhere}
+#load noscript summary,#leaf noscript summary{cursor:pointer;display:list-item;min-height:44px;align-content:center}
+#load:has(noscript details[open]){overflow:auto;align-items:safe center}
+#load noscript details a,#leaf noscript details a{text-decoration:underline}
+
+/* The view selector, tour and map are a single row. Do not move the walking
+   joystick or the lift's own actions with the retractable controls. */
+#city .chrome #display{
+  top:calc(var(--bf-chrome-top) + 50px);bottom:auto;right:var(--bf-chrome-right);z-index:5
+}
+#city #travel #tray,#city #travel #airborne .flight-tray,
+#city:not([data-phase=street]) #travel #roam-tools,
+#city:is([data-instrument],[data-workshop]) #travel #roam-tools,
+#city[data-flight=true] #travel #roam-tools #auto,
+#city #travel #roam-tools #mode :is(#take,[data-icon=chevron]){display:none!important}
+#city #travel #roam-tools{
+  --target:44px;position:fixed;inset:auto var(--bf-chrome-right) calc(var(--bf-chrome-bottom) + 52px) auto;
+  z-index:7;display:flex;align-items:center;gap:4px;pointer-events:none
+}
+#city #travel #roam-tools .switcher{position:static}
+#city #travel #roam-tools :is(#mode,#auto,#map){
+  position:relative;inset:auto;translate:none;display:flex;align-items:center;justify-content:center;
+  width:var(--target);min-width:var(--target);height:var(--target);padding:0;
+  background:rgb(20 20 20 / 76%);border-radius:50%;border:1px solid var(--hair);
+  color:var(--ivory);touch-action:manipulation;pointer-events:auto
+}
+#city #travel #roam-tools :is(#mode,#auto,#map) svg{
+  display:block;width:21px;height:21px;stroke:currentColor;fill:none;
+  stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65
+}
+#city #travel #roam-tools :is(#mode,#auto,#map):is(:hover,:focus-visible,[aria-expanded=true]),
+#city #travel #roam-tools #auto[data-icon=pause]{color:var(--accent);border-color:currentColor}
+#city #travel #roam-tools #takes{
+  inset:auto 0 calc(100% + 10px) auto;touch-action:pan-y;
+  max-height:calc(100dvh - var(--bf-chrome-top) - var(--bf-chrome-bottom) - 170px);
+  transform-origin:bottom right
+}
+#city #travel #roam-tools #takes button{
+  display:flex;align-items:center;justify-content:flex-start;position:static;inset:auto;
+  min-width:0;width:100%;max-width:none;height:auto;min-height:44px;padding:4px 16px 4px 14px;
+  gap:12px;text-align:left;color:var(--ivory);line-height:1.25;
+  overflow-wrap:anywhere;white-space:normal;touch-action:manipulation
+}
+#city #travel #roam-tools #takes button[aria-pressed=true]{color:var(--accent)}
+#city #travel #roam-tools #takes svg{flex:none;width:18px;height:18px}
+#city #travel #roam-tools #takes [data-icon]{flex:none}
+#city #travel #roam-tools #takes :is(#aerial,#rejoin){border-color:transparent}
+#city #travel #roam-tools #takes #rejoin::after{content:'G';margin-left:auto;color:var(--annotation);font-family:var(--figures)}
+#city #travel #roam-tools #takes #view{position:static;inset:auto;min-width:0}
+#city #travel #roam-tools #takes #view:not(:hover){background:transparent}
+#city[data-flight=true] #travel #airborne #altitude{
+  position:fixed;inset:auto auto calc(var(--bf-chrome-bottom) + 52px) calc(var(--bf-chrome-left) + 148px);
+  margin:0;grid-template-rows:repeat(2,44px);--w:44px
+}
+#city #travel #airborne #altitude button{min-width:44px;min-height:44px}
+#city #travel #airborne #compass-pad{--w:44px;grid-template-rows:repeat(2,44px)}
+/* Later passage rules used to anchor the prompt to the old camera tray.
+   Dock actions clear of the walking pad and all three 44px controls. */
+#city[data-phase=street]:not([data-instrument],[data-flight=true]) .chrome #travel #crossing #street-actions,
+#city[data-phase=street]:not([data-instrument],[data-flight=true]) .chrome #travel #transport #ride:not([hidden]){
+  position:fixed;inset:auto calc(var(--bf-chrome-right) + 156px) calc(var(--bf-chrome-bottom) + 52px) auto;
+  width:max-content;max-width:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right) - 312px);
+  transform:none;translate:none!important;z-index:3
+}
+#city[data-phase=street]:not([data-instrument],[data-flight=true]) .chrome #travel #transport #ride:not([hidden]){
+  min-height:44px;z-index:4
+}
+#city[data-phase=street]:not([data-instrument],[data-flight=true]) .chrome #travel #crossing #street-actions #visit:not([hidden]){
+  display:flex;align-items:center;gap:7px;min-height:44px;max-width:100%;width:max-content;
+  white-space:normal;opacity:1;translate:none;pointer-events:auto
+}
+#city #travel :is(#visit,#folio-notes)>[data-icon]{flex:none}
+#city #travel #visit[data-hands]>[data-icon=door],
+#city #travel #visit:not([data-hands])>[data-icon=following]{display:none}
+#city[data-phase=street] #travel[data-popup] :is(#street-actions,#ride){display:none!important}
+@media(pointer:fine) and (min-width:600px){
+  #city .chrome #travel #crossing #street-actions #visit kbd{display:inline-grid}
+}
+@media(max-width:700px){
+  #city[data-phase=street]:not([data-instrument],[data-flight=true]) .chrome #travel #crossing #street-actions,
+  #city[data-phase=street]:not([data-instrument],[data-flight=true]) .chrome #travel #transport #ride:not([hidden]){
+    inset:auto var(--bf-chrome-right) calc(var(--bf-chrome-bottom) + 108px) auto;
+    max-width:calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right))
+  }
+  #city[data-arrows][data-phase=street]:not([data-instrument],[data-flight=true]) .chrome #travel #crossing #street-actions,
+  #city[data-arrows][data-phase=street]:not([data-instrument],[data-flight=true]) .chrome #travel #transport #ride:not([hidden]){
+    bottom:calc(var(--bf-chrome-bottom) + 154px)
+  }
+}
+@media(max-width:380px){
+  #city #travel #roam-tools{gap:2px}
+  #city[data-flight=true] #travel #airborne #altitude{left:calc(var(--bf-chrome-left) + 54px)}
+  #city[data-flight=true] #travel #airborne[data-directions] #altitude{left:calc(var(--bf-chrome-left) + 142px)}
+}
+@media(max-width:350px){
+  #city[data-arrows][data-phase=street] #travel #roam-tools{bottom:calc(var(--bf-chrome-bottom) + 52px);right:max(12px,env(safe-area-inset-right,0px))}
+  #city[data-flight=true] #travel #airborne[data-directions] #altitude{left:var(--bf-chrome-left);bottom:calc(var(--bf-chrome-bottom) + 152px)}
+}
+#city[data-hud] .chrome :is(.top,.lower-links,#display,#locator,#roam-tools,#scale,.inscription){
+  transition:opacity .21s var(--pace)
+}
+#city[data-hud=quiet] .chrome :is(.top,.lower-links,#display,#locator,#roam-tools,#scale,.inscription){
+  opacity:0!important;transition-duration:.52s
+}
+#city[data-hud=quiet] .chrome :is(.top,.lower-links,#display,#locator,#roam-tools,#scale,.inscription),
+#city[data-hud=quiet] .chrome :is(.top,.lower-links,#display,#locator,#roam-tools,#scale,.inscription) *{
+  pointer-events:none!important
+}
+#city[data-reduced] .chrome :is(.top,.lower-links,#display,#locator,#roam-tools,#scale,.inscription),
+#city[data-reduced] .chrome #roam-tools #takes{transition:none!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){
+  #city .chrome :is(.top,.lower-links,#display,#locator,#roam-tools,#scale,.inscription),
+  #city .chrome #roam-tools #takes{transition:none!important;animation:none!important}
+}
+
+
+/* The map remains at its surveyed position when the tool strip is closed.
+   Suppress it only while this strip is open, preserving its saved preference. */
+#city:has(#city-visitor [data-bfv=settings][aria-expanded=true]) #locator{
+  visibility:hidden;pointer-events:none;transition:none
+}
+#city #travel :is(#visit,#folio-notes,#ride,#touch-return) kbd{
+  align-items:center;justify-items:center;justify-content:center;align-content:center;
+  padding:0;text-align:center;letter-spacing:0;line-height:1;font-family:var(--figures);
+  flex:none
+}
+#city #travel :is(#visit,#folio-notes,#ride,#touch-return)>[data-icon]{
+  flex:none;align-items:center;justify-content:center;line-height:0
+}
+#city #travel :is(#visit,#folio-notes,#ride,#touch-return)>[data-icon] svg{display:block}
+#city.cleared #restore{opacity:.8;color:#f0f0f0;background:#141414}
+#city.cleared #restore:is(:hover,:focus-visible){opacity:1}

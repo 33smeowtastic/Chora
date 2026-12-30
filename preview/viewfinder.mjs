@@ -44,7 +44,7 @@ export function shortcuts({rig,rail,aim,selectPath,recommended,pauseMenu,phase,s
       }
     }
   })
-  const actions=rows(0)
+  const actions=rows(0).filter(b=>b.dataset.take||b.dataset.shot)
   for(const b of actions){
     b.onclick=()=>{
       close();focus()
@@ -122,8 +122,8 @@ export function shortcuts({rig,rail,aim,selectPath,recommended,pauseMenu,phase,s
   })
   const clearFlight=flightControls({rig,phase})
   matchMedia('(orientation:portrait)').addEventListener('change',resetTouches)
-  id('rejoin').onclick=()=>aim('return')
-  id('aerial').onclick=()=>recommended('air')
+  id('rejoin').onclick=()=>{close();aim('return')}
+  id('aerial').onclick=()=>{close();recommended('air')}
   id('scale').onclick=()=>{rig.magnify=0;focus()}
   id('city').addEventListener('wheel',e=>{
     if(e.metaKey||e.ctrlKey||!scale()||e.target.closest('.pop,dialog,#options,footer'))return

@@ -1,5 +1,10 @@
 # Chora
 
+## 1.0.3
+
+- Link Chora and Stall & Sprocket to Brothforge in the public page metadata. Keep city locations as section headings and open FAQ links in the selected language.
+- Keep language and roaming controls in the visitor menu. The expandable footer links to copyright, terms, privacy, refunds and contact in the selected language. The AI notice stays plain text.
+
 ## 1.0.1
 
 - Map jumps fade through black. The lift destination opens at the doors, and visitors can still choose to ride the shuttle or walk back.

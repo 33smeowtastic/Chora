@@ -50,7 +50,6 @@
 #city #notice{width:max-content;max-width:min(480px,56vw);line-height:1.6;overflow-wrap:anywhere}
 #issue .duo,#issue .duo>[lang=en]{text-wrap:balance;word-break:normal}
 #city #notice .duo>[lang=en],#issue .duo>[lang=en]{margin-top:2px;line-height:1.5}
-#city #conceal::before{content:"";position:absolute;width:20px;height:1px;background:currentColor;transform:rotate(-45deg)}
 #city #brand{color:var(--ivory)}
 #city #brand .bf-brand{--bf-brand-unit:1px;gap:calc(8 * var(--bf-brand-unit))}
 #city #brand .bf-brand__icon{width:calc(28 * var(--bf-brand-unit));height:calc(31 * var(--bf-brand-unit))}

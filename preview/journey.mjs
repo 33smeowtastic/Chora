@@ -1,3 +1,6 @@
+import {gateReady,joyDoor,joyArrival,requestGate,markLanding,leaveByDoor} from './joy-passage.mjs'
+import {openGates,hitGate} from './joy-signs.mjs'
+import {walkChrome} from './walk-chrome.mjs'
 import {walkPad} from './shots/ui/walk.mjs'
 import {incline} from './shots/ui/incline.mjs'
 import {bindManual} from './shots/ui/manual.mjs'
@@ -21,6 +24,7 @@ import {icon,icons} from './brand/icons.mjs'
 import {portrait,StopView,cornerLimit} from './composition.mjs'
 import {Threshold,Steady,titleMark} from './steady.mjs'
 import {mapRoom,adjust,profile} from './survey.mjs'
+import {mountCityVisitor} from './chora-visitor.mjs'
 import {installTouch} from './phone.mjs'
 import {onQuality} from './quality.mjs'
 import {stopStreet} from './district-load.mjs'
@@ -77,6 +81,7 @@ const signs={
   following:'<path d="M3 7V4h5M21 7V4h-5M3 17v3h5M21 17v3h-5M7 18a5 5 0 0 1 10 0"/><circle cx="12" cy="9" r="3"/>',
   less:'<path d="M3 12h9m-7-5h6M2 17h6m8-11v12m5-12v12"/>',
   normal:'<path d="M3 12h8M5 7h5M2 17h6m7-12 7 7-7 7V5Z"/>',
+  hideHud:'<path d="M2.5 12c2.8-4.3 6-6.5 9.5-6.5s6.7 2.2 9.5 6.5c-2.8 4.3-6 6.5-9.5 6.5S5.3 16.3 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/><path d="m3 21 18-18"/>',
   shrink:'<path d="M3 9h6V3M21 9h-6V3M3 15h6v6m12-6h-6v6"/>'
 }
 Object.assign(icons,signs)
@@ -86,7 +91,10 @@ function title(el,label){
 function identify(key,symbol,label){
   const el=id(key)
   if(el.dataset.icon!==symbol){el.innerHTML=icon(symbol);el.dataset.icon=symbol}
-  if(caption(label)!==el.title)title(el,label)
+  if(key==='auto'&&label!=='继续游览'){
+    const pause=symbol==='pause',zh=pause?'暂停巡游（空格）':'沿轨巡游（空格）',en=pause?'Pause tour (Space)':'Start tour (Space)'
+    if(caption(zh,en)!==el.title)setCaption(el,zh,en)
+  }else if(caption(label)!==el.title)title(el,label)
 }
 function announce(text,duration=2300){
   clearTimeout(noticeTimer)
@@ -102,7 +110,63 @@ function setPhase(next){
   if(!['opening','waiting','arriving','upper','exit'].includes(phase))delete city.dataset.jetty
   updateLabels()
 }
-const nearby=d=>innDoor(d)??nearestDoor(d)
+let chrome=null,connected=false,lastCheck=0,checkId=0
+const joyHere=at=>connected?joyDoor(rail,at):undefined
+const nearby=d=>joyHere(d)??innDoor(d)??nearestDoor(d)
+const language=()=>document.documentElement.lang
+const walking=()=>!!(run||entry||goal!==null||stepper||Math.abs(speed)>.04||pad?.axis(keys))
+const stationary=()=>phase==='street'&&!paused&&!city.inert&&!rig.flying&&!invitation&&!threshold.arriving&&
+  !shopFloor?.active&&!meridian.active&&!walking()&&!platform.tram&&!boundary.inVoid
+function setConnection(open){
+  connected=openGates(open)
+  city.dataset.joy=connected?'ready':'closed'
+  pocket?.refreshGate()
+}
+async function checkGates(){
+  const ticket=++checkId
+  lastCheck=performance.now()
+  const open=await gateReady()
+  if(ticket===checkId&&!departure.busy)setConnection(open)
+}
+const departure=leaveByDoor({
+  language,
+  valid:port=>stationary()&&joyHere(d)===port,
+  freeze(){
+    ++checkId
+    speed=0;clearIntent(true);freeze()
+    city.inert=true
+    city.dataset.crossing='joy'
+    id('visit').hidden=true
+    announce(caption('正在确认入口…','Checking the entrance…'),0)
+  },
+  save(port){
+    remember()
+    markLanding(port,language())
+  },
+  release(){
+    delete city.dataset.crossing
+    city.inert=false
+    announce('')
+    unfreeze()
+    chrome?.wake()
+  },
+  notify(){
+    setConnection(false)
+    lastCheck=performance.now()
+    announce(caption('快乐发酵池暂时无法连接，您仍在原处。','The Vat of Fermented Joy is unavailable. You are still here.'),3600)
+  },
+  move:url=>location.assign(url)
+})
+window.addEventListener('pageshow',event=>{
+  if(!event.persisted||!valid)return
+  departure.cancel()
+  setConnection(false)
+  checkGates()
+})
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)departure.suspend()
+  else if(valid&&!departure.busy&&performance.now()-lastCheck>5000)checkGates()
+})
 // The street fork takes priority over the duet. On the pier, movement
 // itself boards each vehicle. L and the lift pin opt into a guided walk.
 const atSill=()=>phase==='street'&&(entry||Math.abs(rail.to(d,0))<2.34)
@@ -155,7 +219,8 @@ function interact(){
   }
   if(phase!=='up'&&(phase!=='waiting'||failed))lift()
 }
-const targetAt=(x,y,d,world)=>world.inn?.pick(x,y,d)??pick(x,y,d,world)
+const targetAt=(x,y,d,world)=>(stationary()?hitGate(joyHere(d),x,y,world.camera,canvas):undefined)??
+  world.inn?.pick(x,y,d)??pick(x,y,d,world)
 function updateRide(retry){
   const button=id('ride'),turn=id('touch-return')
   // The landing still accepts R, but E never opens the doors. Only a
@@ -171,6 +236,19 @@ function updateRide(retry){
     else button.removeAttribute('aria-keyshortcuts')
   }
   if(!hide)label(id('trip'),entry?'停止前往':retry?'重试':phase==='down'?'重新上行':'下行')
+}
+// Reflect each new sample immediately, without queuing mutations for
+// unchanged language, input hints, poses or diagnostic state.
+function publishField(key,value){
+  if(city.dataset[key]!==value)city.dataset[key]=value
+}
+function updateHidden(el,value){
+  if(el.hidden!==!!value)el.hidden=!!value
+}
+function updateAttribute(el,key,value){
+  if(value===null){
+    if(el.hasAttribute(key))el.removeAttribute(key)
+  }else if(el.getAttribute(key)!==value)el.setAttribute(key,value)
 }
 function updateLabels(){
   if(!survey||!rail||shopFloor?.active)return
@@ -200,6 +278,18 @@ function updateLabels(){
   identify('auto',moving?'pause':'play',inside?'继续游览':moving?'暂停巡游':'沿轨巡游')
   identify('view',inside?'arrow':first?'following':'eye',inside?'返回街道':first?'切到第三人称':'切到第一人称')
   const eye=id('view')
+  const takes=id('takes'),firstRow=takes.querySelector('.divider')
+  if(inside){
+    if(eye.parentNode!==id('transport'))id('transport').append(eye)
+  }else if(!flying){
+    if(eye.parentNode!==takes)takes.insertBefore(eye,firstRow)
+    if(!eye.querySelector('.duo')){
+      const text=document.createElement('span'),key=document.createElement('kbd')
+      label(text,first?'切到第三人称':'切到第一人称',first?'Third person':'First person')
+      key.textContent='V';eye.append(text,key)
+    }
+  }else if(eye.parentNode===takes)id('transport').append(eye)
+  updateHidden(eye,flying)
   if(inside&&!eye.querySelector('.duo')){
     const text=document.createElement('span')
     label(text,'返回街道','Back to street')
@@ -215,17 +305,21 @@ function updateLabels(){
   const finishing=invitation&&(invitation.leaving||DUET_SECONDS-invitation.t<=.68)
   const starting=hands&&!invitation&&speed===0&&(!!stepper||!!pad?.axis(keys))
   act.toggleAttribute('data-hands',!!hands&&!invitation)
-  act.hidden=hands
-    ?(invitation?finishing:threshold.arriving||moving||Math.abs(speed)>.04||first||starting)
-    :inside||!counter||counter.closed===true||flying
+  const hideAction=hands
+    ?(invitation?finishing:threshold.arriving||moving||Math.abs(speed)>.04||first||starting||city.dataset.hud==='quiet')
+    :!counter||counter.closed===true||!stationary()
+  updateHidden(act,hideAction)
+  if(counter?.joy&&!act.hidden){
+    if(act.dataset.joyGate!==counter.id)act.dataset.joyGate=counter.id
+  }else if(act.dataset.joyGate)delete act.dataset.joyGate
   const atTable=inside&&meridian.exploring
   city.toggleAttribute('data-at-table',atTable)
-  id('folio-notes').hidden=!atTable
-  eye.setAttribute('aria-keyshortcuts',inside?'V Escape':'V')
-  act.setAttribute('aria-keyshortcuts',hands||atTable?'E':'E B')
+  updateHidden(id('folio-notes'),!atTable)
+  updateAttribute(eye,'aria-keyshortcuts',inside?'V Escape':'V')
+  updateAttribute(act,'aria-keyshortcuts',hands||atTable?'E':'E B')
   if(on)picker?.route(d,changing??preferred)
   if(hands){
-    act.removeAttribute('aria-haspopup');act.removeAttribute('aria-label')
+    updateAttribute(act,'aria-haspopup',null);updateAttribute(act,'aria-label',null)
     // Use the actual sustained clasp. The first brief touch is an offer.
     if(!invitation)label(id('tenant'),'牵手','Hold hands')
     else if(!finishing){
@@ -234,12 +328,13 @@ function updateLabels(){
       else label(id('tenant'),'结束互动','Finish')
     }
   }else if(counter){
-    const panel=!counter.closed&&!counter.inn&&counter.id!=='folio'&&counter!==workshop
+    const panel=!counter.joy&&!counter.closed&&!counter.inn&&counter.id!=='folio'&&counter!==workshop
     if(panel!==id('visit').hasAttribute('aria-haspopup')){if(panel)id('visit').setAttribute('aria-haspopup','dialog');else id('visit').removeAttribute('aria-haspopup')}
     const name=id('tenant')
-    if(counter===workshop)label(name,'进入骨汤工坊','Enter Brothforge Workshop')
+    if(counter.joy)label(name,'进入快乐发酵池 · '+counter.side,'Enter the Vat · '+(counter.bay===14?'West':'South'))
+    else if(counter===workshop)label(name,'进入骨汤工坊','Enter Brothforge Workshop')
     else if(!counter.closed)label(name,'查看'+counter.title,'View '+counter.english)
-    id('visit').removeAttribute('aria-label')
+    updateAttribute(act,'aria-label',counter.joy?caption('进入快乐发酵池 · '+counter.side,'Enter The Vat of Fermented Joy · '+counter.walk):null)
   }
     const hint=on?(changing?'沿原路折返到岔口':goal!==null?'前往 '+(entry?'树根站台':destination||places.find(k=>k.at===goal)?.name||station(goal)):
     run?'空格暂停 · F 环视 · G 飞行':'W / S 行走 · 空格巡游 · Q 选路'):
@@ -259,13 +354,23 @@ function updateLabels(){
   else label(id('hint'),flying?'WASD 飞行 · E 升 Q 降 · 拖动环顾 · G 返回':hint)
 }
 function currentKind(){return rig.flying?'fly':lenses.free?'free':rig.kind}
+function captionEnglish(mode){
+  return ({follow:'Follow',vista:'Wide shot',side:'Side view',fly:'Flight',free:'Free look'})[mode]||'Choose a view'
+}
 function optics(){
   const mode=currentKind(),key=names[mode]
   label(id('take'),key)
-  title(id('mode'),key+'，选择拍摄视角')
+  setCaption(id('mode'),key+'，选择拍摄视角','Camera · '+captionEnglish(mode))
   id('mode').firstElementChild.innerHTML=icon(mode==='follow'?'director':mode)
   city.dataset.flight=String(rig.flying)
   id('airborne').hidden=!rig.flying
+  if(picker){
+    const tray=document.querySelector('#airborne .homeward')
+    for(const action of [id('rejoin'),id('aerial')]){
+      if(rig.flying)id('takes').insertBefore(action,id('takes').querySelector('.divider'))
+      else tray.append(action)
+    }
+  }
   picker?.mark(mode)
   updateLabels()
 }
@@ -354,6 +459,7 @@ function remember(shop){
 }
 function visit(item){
   if(!item||phase!=='street'||shopFloor?.active)return
+  if(item.joy){departure.go(item);return}
   if(item.closed){
     detent(0);announce(item.inn?caption('施工中','Under construction'):'建设中，敬请期待',1850);return
   }
@@ -389,11 +495,11 @@ function doors(){
   const entry=nearby(d)
   if(entry)visit(entry)
 }
-function change(branch,side,stop=false){
+function change(branch,side,stop=false,at){
   if(phase!=='street'||!branch)return
   if(changing&&!stop){clearIntent();return}
   const entered=!stop&&d>=branch.start&&d<=branch.end?rail.origin(d):0
-  const action=rail.plan(d,branch,side,company.n,entered,stop)
+  const action=rail.plan(d,branch,side,company.n,entered,stop,at)
   drive(action.goal,false,side?branch.title:branch.main,action.next,null,!stop)
 }
 // A route preference must not start a tour or throw the points
@@ -423,8 +529,8 @@ function transport(site){
   if(phase!=='street')return
   clearIntent();leaveControls();clearOverlay()
   preferred=null
-  meridian.reset();director?.reset();shopFloor?.reset();invitation=null;duetView.reset()
-  d=site.at;speed=view=0;first=false
+  meridian.reset();director?.reset(site);shopFloor?.reset();invitation=null;duetView.reset()
+  d=site.at;speed=view=0;first=false;turnView=null
   rail.observe(d,d,site.sign??1)
   if(rig.flying)boundary.leave()
   rig.teleport(site.style)
@@ -463,7 +569,7 @@ function walkTo(site){
   clearIntent();leaveControls();clearOverlay()
   preferred=null
   if(site.id==='lift'){drive(0,true);return}
-  if(site.turn){change(site.turn,true,true);return}
+  if(site.turn){change(site.turn,true,true,site.at);return}
   const route=rail.routes.find(r=>site.at>r.start&&site.at<r.end)
   if(!route?.enabled){drive(site.at,false,site.place);return}
   const action=rail.plan(d,route,false,company.n)
@@ -539,6 +645,10 @@ function quiet(state){
   id('restore').hidden=!state
   $('.chrome').inert=state||!!shopFloor?.active
   if(state)canvas.focus({preventScroll:true})
+  else {
+    chrome?.wake()
+    if(document.activeElement===id('restore')||document.activeElement===document.body)canvas.focus({preventScroll:true})
+  }
 }
 function neutral(){
   rig.magnify=0
@@ -618,8 +728,8 @@ function gaze(){
   announce(first?'第一人称':'第三人称',1050)
 }
 function tune(){
-  identify('motion',reduced?'normal':'less',reduced?'恢复动态效果':'减少动态效果')
-  id('motion').setAttribute('aria-pressed',String(reduced))
+  city.toggleAttribute('data-reduced',reduced)
+  id('motion').setAttribute('aria-checked',String(!reduced))
 }
 function sound(enabled){
   if(enabled===amb.quiet)amb.toggle()
@@ -643,26 +753,37 @@ function hud(){
   }
   id('share').onclick=async()=>{
     menu(false)
-    try{await navigator.clipboard.writeText(location.origin+'/');announce('培养皿链接已复制')}
-    catch{announce('培养皿链接  '+location.origin+'/',5000)}
+    try{await navigator.clipboard.writeText('https://chora.brothforge.com/?lang='+document.documentElement.lang);announce('培养皿链接已复制')}
+    catch{announce('培养皿链接  https://chora.brothforge.com/?lang='+document.documentElement.lang,5000)}
   }
   id('motion').onclick=()=>{reduced=!reduced;menu(false);tune();announce(reduced?'已减少环境动态':'已恢复环境动态')}
   accessibility.addEventListener('change',()=>{reduced=accessibility.matches;tune()})
   tune()
   id('sound').onclick=()=>sound(amb.quiet)
-  id('full').hidden=!document.fullscreenEnabled
+  const reflectFullscreen=()=>{
+    const active=!!document.fullscreenElement
+    id('full').hidden=!document.fullscreenEnabled&&!active
+    id('full').setAttribute('aria-checked',String(active))
+  }
+  reflectFullscreen()
   id('full').onclick=async()=>{
     menu(false)
     try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
     catch{announce('当前窗口无法进入全屏')}
   }
-  document.addEventListener('fullscreenchange',()=>identify('full',document.fullscreenElement?'shrink':'fullscreen',document.fullscreenElement?'退出全屏':'全屏'))
+  document.addEventListener('fullscreenchange',reflectFullscreen)
   more.onclick=()=>{menu(!id('tools').classList.contains('open'))}
   id('restore').onclick=()=>quiet(false)
-  id('conceal').onclick=()=>{clearOverlay();quiet(true)}
+  id('conceal').onclick=()=>{
+    id('exposure').close()
+    clearOverlay()
+    quiet(true)
+  }
   bindManual(guide,{openButton:id('help'),closeButton:id('close'),freeze,unfreeze,detent})
   id('folio-notes').onclick=()=>{if(meridian.exploring)showItem(atelier)}
-  id('auto').onclick=play;id('view').onclick=gaze
+  id('auto').onclick=play
+  id('view').onclick=()=>{picker?.close();gaze()}
+  setCaption(id('map'),'地图 (M)','Map (M)')
   id('ride').onclick=()=>{detent(2);ride()}
   pad=walkPad({
     canWalk:()=>onFoot()&&!rig.flying&&!paused&&!city.inert&&!shopFloor?.active,
@@ -679,7 +800,7 @@ function hud(){
   document.addEventListener('pointerdown',e=>{
     tabFocus=false
     if(!valid||city.inert)return
-    if(!e.target.closest('#sound'))pressed()
+    if(!e.target.closest('#sound,[data-bfv="sound"],.bfv-drawer'))pressed()
     if(!e.target.closest('#tools'))menu(false)
   },true)
   id('visit').onclick=interact
@@ -722,6 +843,7 @@ function hud(){
   }
   canvas.ondblclick=neutral
   window.addEventListener('keydown',e=>{
+    if(e.target?.closest?.('.bfv-drawer')||document.querySelector('.bfv-drawer[open]'))return
     if(boundary.inVoid&&e.code==='Escape'&&!e.repeat){e.preventDefault();boundary.skip();return}
     if(e.code==='KeyM'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing&&!e.repeat&&id('atlas').open){e.preventDefault();id('atlas').close();return}
     if(!valid||paused||city.inert||guide.open||e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return
@@ -857,7 +979,7 @@ function missed(message){
     const notice=id('notice')
     if(!notice.querySelector('a')){
       const online=document.createElement('a')
-      online.href='https://arcanaarbor.brothforge.com/'
+      online.href='https://arcanaarbor.brothforge.com/?lang='+document.documentElement.lang
       online.target='_blank'
       online.rel='noopener noreferrer'
       label(online,'打开线上玄枝图谱','Open Arcana Arbor online')
@@ -1016,7 +1138,7 @@ function carryView(){
 }
 function switchTrack(raw){
   if(raw===platform.last)return
-  const side=platform.choose(raw,atFork())
+  const side=platform.choose(raw,atFork(),pad.right)
   if(platform.align&&platform.held)faceStation()
   if(side===undefined)return
   preferred=null
@@ -1401,7 +1523,7 @@ function draw(dt,prepare=null){
     if(Math.abs(lenses.pan)+Math.abs(lenses.tilt)<.00005)lenses.neutral()
   }
   if(!orbit&&!shopFloor?.active)lenses.offset(shot.cam,groundDt,time,survey.top,false)
-  city.dataset.arrival=String(threshold.arriving&&!rig.flying)
+  publishField('arrival',String(threshold.arriving&&!rig.flying))
   if(threshold.reunion)delete shot.headline
   const age=boundary.actorAge??threshold.returnAge??(time===null&&threshold.active&&!rig.flying?threshold.elapsed+(traced?1.033:0):-1)
   const weight=age<0?0:1-threshold.skip*threshold.skip*(3.-2.*threshold.skip)
@@ -1415,22 +1537,22 @@ function draw(dt,prepare=null){
   const departingFromOutside=duetView.track&&(invitation?.leaving||!invitation)
   duetView.draw(shot,invitation?.t,invitation?.leaving,aspect,dt,closeUp&&(!inverted||departingFromOutside),world.sectors)
   const clasp=shot.prelude?.clasp
-  city.dataset.duet=!invitation?'idle':invitation.leaving?'release':invitation.t<0?'wait':
-    (shot.prelude?.reach??0)>.76?'hold':'reach'
-  city.dataset.clasp=clasp?JSON.stringify([clasp.x,clasp.y,clasp.z,shot.prelude.reach]):''
+  publishField('duet',!invitation?'idle':invitation.leaving?'release':invitation.t<0?'wait':
+    (shot.prelude?.reach??0)>.76?'hold':'reach')
+  publishField('clasp',clasp?JSON.stringify([clasp.x,clasp.y,clasp.z,shot.prelude.reach]):'')
   boundary.inscribe(frontispiece,firstTitle,age,weight,shot)
-  city.dataset.prologue=age.toFixed(4)
+  publishField('prologue',age.toFixed(4))
   const anim=reduced?0:clock
   if(time===null)meridian.shoot(shot,aspect)
   const factor=rig.compose(shot,dt,keys,profile.calm||reduced,aspect,time,world.sectors,anim)
-  id('scale').hidden=Math.abs(factor-1)<.009
+  updateHidden(id('scale'),Math.abs(factor-1)<.009)
   if(!id('scale').hidden)label(id('power'),factor.toFixed(2)+'×')
-  city.dataset.zoom=factor.toFixed(4)
-  city.dataset.take=currentKind()
-  city.dataset.easing=String(!!rig.transition)
-  city.dataset.handoff=shot.handoff?shot.handoff.mix.toFixed(5):''
-  city.dataset.contact=rig.flying?String(rig.flight.contact||0):''
-  city.dataset.boom=steady.join.toFixed(4)
+  publishField('zoom',factor.toFixed(4))
+  publishField('take',currentKind())
+  publishField('easing',String(!!rig.transition))
+  publishField('handoff',shot.handoff?shot.handoff.mix.toFixed(5):'')
+  publishField('contact',rig.flying?String(rig.flight.contact||0):'')
+  publishField('boom',steady.join.toFixed(4))
   if(rig.flying||rig.returning&&!shot.handoff){
     // The original first-person pose no longer describes where the lens is.
     // Protect the moving eye from entering a body or clipping the crown.
@@ -1474,7 +1596,7 @@ function draw(dt,prepare=null){
   tilt?.(shot,dt,phase==='street'&&!rig.flying&&!userInput&&!meridian.active&&!shopFloor?.active&&
     !threshold.active&&!invitation&&!rig.transition&&!city.inert&&!shot.calm)
   if(shot.cue&&shot.cue.mix<.001){delete shot.cue;delete shot.focalPlane}
-  city.dataset.pathMark=shot.cue?shot.cue.n.toFixed(3):''
+  publishField('pathMark',shot.cue?shot.cue.n.toFixed(3):'')
   trackWindow(shot,anim)
   admitGuide(shot)
   // On the voluntary return a fully opaque eclipse covers the stage.
@@ -1484,7 +1606,7 @@ function draw(dt,prepare=null){
   sealedFrames=shot.interrupt?.black===1?sealedFrames+1:0
   if(prepare)return world.expose(shot,anim,prepare)
   if(sealedFrames<=2)world.draw(shot,anim)
-  if(time===null)pad?.view(shot.cam.q,rail.at(d).v,keys)
+  if(time===null)pad?.view(shot.cam.q,rail.at(d).v,keys,shot.cam.p,shot.woman.p)
   else if(phase==='approach'){
     const held=!!(stepper||direction(pad,keys,true))
     const track=platform.look(time,shot.cam.q,held)
@@ -1494,34 +1616,34 @@ function draw(dt,prepare=null){
   updateLabels()
   const up=new Vector3(0,1,0).applyQuaternion(shot.woman.q)
   const angle=Math.acos(clamp(up.y,-1,1))*180/Math.PI
-  city.dataset.distance=d.toFixed(4)
-  city.dataset.slope=angle.toFixed(2)
-  city.dataset.car=shot.height.toFixed(4)
-  city.dataset.sequence=time===null?'':time.toFixed(4)
-  city.dataset.view=first?'first':'third'
-  city.dataset.mode=rig.flying?'flight':lenses.free?'free':'director'
-  city.dataset.reveals=String(lenses.reveals)
-  city.dataset.crane=lenses.reveal.toFixed(5)
-  city.dataset.route=shot.room||'main'
-  city.dataset.roomAt=(shot.roomAt??0).toFixed(4)
-  city.dataset.orrery=world.stalls?.display||'quiet'
-  city.dataset.branch=rail.routes.filter(r=>r.enabled).map(r=>r.id).join(',')
-  city.dataset.count=String(company.n)
-  city.dataset.speed=speed.toFixed(4)
-  city.dataset.travel=changing?'return':entry||goal!==null?'drive':run?'tour':'manual'
-  city.dataset.gravity=shot.gravity.toFixed(5)
-  city.dataset.cutoff=String(Math.round(amb.cutoff??0))
-  city.dataset.cast=JSON.stringify([shot.woman,...shot.party].map(a=>[a.p.toArray(),a.q.toArray(),a.hide?1:0]))
-  city.dataset.guide=JSON.stringify([shot.courier.p.toArray(),shot.courier.q.toArray(),shot.courier.d])
+  publishField('distance',d.toFixed(4))
+  publishField('slope',angle.toFixed(2))
+  publishField('car',shot.height.toFixed(4))
+  publishField('sequence',time===null?'':time.toFixed(4))
+  publishField('view',first?'first':'third')
+  publishField('mode',rig.flying?'flight':lenses.free?'free':'director')
+  publishField('reveals',String(lenses.reveals))
+  publishField('crane',lenses.reveal.toFixed(5))
+  publishField('route',shot.room||'main')
+  publishField('roomAt',(shot.roomAt??0).toFixed(4))
+  publishField('orrery',world.stalls?.display||'quiet')
+  publishField('branch',rail.routes.filter(r=>r.enabled).map(r=>r.id).join(','))
+  publishField('count',String(company.n))
+  publishField('speed',speed.toFixed(4))
+  publishField('travel',changing?'return':entry||goal!==null?'drive':run?'tour':'manual')
+  publishField('gravity',shot.gravity.toFixed(5))
+  publishField('cutoff',String(Math.round(amb.cutoff??0)))
+  publishField('cast',JSON.stringify([shot.woman,...shot.party].map(a=>[a.p.toArray(),a.q.toArray(),a.hide?1:0])))
+  publishField('guide',JSON.stringify([shot.courier.p.toArray(),shot.courier.q.toArray(),shot.courier.d]))
   // Preserve the actual stride on both sides of the rail switch. The
   // travelled distance and the guide's wheel odometer have distinct zeros.
-  city.dataset.stride=JSON.stringify({feet:[shot.woman,...shot.party].map(v=>[v.d,v.speed,v.at,v.x]),
-    hand:shot.courier.t,rail:shot.courier.s,height:shot.height,duet:[shot.duet??-1,shot.prelude?.w??0,company.turn]})
-  city.dataset.depthOfField=JSON.stringify(world.lens.reading)
-  city.dataset.lensField=JSON.stringify(world.lens.field)
-  city.dataset.camNear=String(world.camera.near)
-  city.dataset.waveTime=String(anim)
-  city.dataset.optics=JSON.stringify([world.camera.position.toArray(),world.camera.quaternion.toArray(),world.camera.fov])
+  publishField('stride',JSON.stringify({feet:[shot.woman,...shot.party].map(v=>[v.d,v.speed,v.at,v.x]),
+    hand:shot.courier.t,rail:shot.courier.s,height:shot.height,duet:[shot.duet??-1,shot.prelude?.w??0,company.turn]}))
+  publishField('depthOfField',JSON.stringify(world.lens.reading))
+  publishField('lensField',JSON.stringify(world.lens.field))
+  publishField('camNear',String(world.camera.near))
+  publishField('waveTime',String(anim))
+  publishField('optics',JSON.stringify([world.camera.position.toArray(),world.camera.quaternion.toArray(),world.camera.fov]))
   // Withdraw only the lower shell in the final part of the approach.
   // The matched upper canvas stays live, with no dissolve of the tree.
   if(phase==='opening'||phase==='waiting'){
@@ -1533,6 +1655,11 @@ function draw(dt,prepare=null){
 function tick(now){
   requestAnimationFrame(tick)
   if(!valid||document.hidden||phase==='arriving'||phase==='upper'||phase==='exit'){last=0;return}
+  if(!paused){
+    const air=rig.flying&&!!(rig.flight?.v?.lengthSq()>.001||rig.flight?.push||rig.down.size)
+    chrome?.update(walking()||air||platform.tram||invitation||threshold.active||
+      phase!=='street'||boundary.inVoid||meridian.active&&!meridian.exploring)
+  }
   if(paused){
     // The workbench is still in use behind the catalogue. No route input
     // leaks through the modal dialog and time does not catch up on exit.
@@ -1638,7 +1765,9 @@ async function boot(){
     world=new World(canvas,profile.grade)
     stopWatching=onQuality(duringLoad)
     boundary.vigil.reserve()
-    const card=bookmark(),gate=innReturn()
+    const gate=innReturn(),incoming=requestGate(location.search)
+    const card=new URLSearchParams(location.search).has('gate')&&!incoming?undefined:bookmark()
+    const acceptance=gateReady()
     const [s,chartData,curves]=await Promise.all([
       world.load(x=>progress(.46*x),()=>{
         try{amb.prime()}catch{ /* A browser may require a gesture. start() retries. */ }
@@ -1652,6 +1781,7 @@ async function boot(){
     survey=s
     rail=new Railway(survey,chartData,card?.paths)
     world.rail=rail
+    const arrival=joyArrival(rail,card,incoming)
     amb.survey=survey
     unit=new Guide(survey,card?.guide)
     company=new Company(rail,card?.company)
@@ -1660,10 +1790,10 @@ async function boot(){
     shopFloor=new WorkshopVisit({world,city,canvas,director,detent,showItem,exit:()=>{
       leaveControls();updateLabels();neutral()
     }})
-    city.dataset.version='1.0.1'
+    city.dataset.version='1.0.3'
     city.dataset.travellers=JSON.stringify(world.companions.getState())
     progress(.48)
-    if(!card&&!gate){
+    if(!card&&!gate&&!arrival){
       d=titleMark
       if(!reduced){unit.clock=73.433;clock=1.033}
       threshold.open(!reduced)
@@ -1683,6 +1813,10 @@ async function boot(){
       // Resume the remaining finger as a drag, never a shop tap.
       controls:point=>{userInput=point?{...point,pixels:6}:null}})
     adjust({freeze,unfreeze,world,detent,amb})
+    mountCityVisitor({freeze,unfreeze})
+    chrome=walkChrome(city,()=>{
+      if(!id('notice').textContent)announce(caption('轻触上沿或下沿显示工具 · 右下角切换视角','Tap the top or bottom edge for controls. Camera is at bottom right.'),3450)
+    })
     tilt=incline({detent,calm:()=>profile.calm||reduced})
     pocket=mapRoom({rail,freeze,unfreeze,detent,go:transport,walk:walkTo,previewLift})
     id('simple').onclick=()=>remember()
@@ -1694,12 +1828,15 @@ async function boot(){
       await task
       progress(.48+.06*(++complete/assets.length))
     }))
+    setConnection(await acceptance)
+    lastCheck=performance.now()
     if(gate){firstTitle=false;threshold.open(false);transport(gate)}
-    const atWorkshop=!gate&&!card&&new URLSearchParams(location.search).get('shop')==='workshop'
+    else if(arrival?.landing){firstTitle=false;threshold.open(false);transport(arrival.landing)}
+    const atWorkshop=!gate&&!card&&!arrival&&new URLSearchParams(location.search).get('shop')==='workshop'
     if(atWorkshop){threshold.open(false);transport({at:workshop.at,style:'follow'})}
     // Present the same named door on the first restored frame. A lost
     // sign file must not block navigation, including the directory exit.
-    if(gate||card||atWorkshop){
+    if(!arrival&&(gate||card||atWorkshop)){
       const task=innDoor(d)?world.inn?.ready:nearby(d)?world.stalls?.resume(meridian.active):null
       if(task)await Promise.race([task,wait(2600)])
     }
@@ -1722,6 +1859,11 @@ async function boot(){
     }
     draw(0)
     performance.mark('chora:frame')
+    if(arrival){
+      remember()
+      markLanding(arrival.gate,language())
+    }
+    chrome.wake()
     progress(1)
     stopWatching()
     load.inert=true

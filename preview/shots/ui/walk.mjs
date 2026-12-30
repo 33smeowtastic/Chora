@@ -6,10 +6,19 @@ const across = code => code==='KeyA'||code==='ArrowLeft'||code==='KeyD'||code===
 const along = code => code==='KeyW'||code==='ArrowUp'||code==='KeyS'||code==='ArrowDown'
 const held = (keys,letter,arrow) => keys.has('Key'+letter)||keys.has('Arrow'+arrow)
 
-export function projection({x,y,z,w},v){
-  // The camera's local +X column in world coordinates, dotted with
-  // the tangent in the direction of increasing route mileage.
-  return (1-2*(y*y+z*z))*v.x+2*(x*y+w*z)*v.y+2*(x*z-w*y)*v.z
+export function projection({x,y,z,w},v,eye,point){
+  // Screen x is -cameraX / cameraZ. Its derivative at the walker,
+  // not the centre of the frame, determines which way the rail goes.
+  // Use the two camera axes directly; a held input never needs a raycast.
+  const rx=1-2*(y*y+z*z),ry=2*(x*y+w*z),rz=2*(x*z-w*y)
+  const right=rx*v.x+ry*v.y+rz*v.z
+  if(!eye||!point)return right
+  const bx=2*(x*z+w*y),by=2*(y*z-w*x),bz=1-2*(x*x+y*y)
+  const dx=point.x-eye.x,dy=point.y-eye.y,dz=point.z-eye.z
+  const depth=-(bx*dx+by*dy+bz*dz)
+  if(depth<=.01)return right
+  const offset=(rx*dx+ry*dy+rz*dz)/depth
+  return right+offset*(bx*v.x+by*v.y+bz*v.z)
 }
 
 export function directions(){
@@ -17,12 +26,12 @@ export function directions(){
   return {
     get right(){return right},
     get wide(){return wide},
-    update(x,locked){
+    update(x,locked,threshold=.21){
       const size=Math.abs(x)
       // Don't chatter near the transition between depth and profile. An
       // existing press stays on its original route until completely released.
       wide=size>(wide ? .45 : .62)
-      if(!locked&&size>.21)right=Math.sign(x)
+      if(!locked&&size>threshold)right=Math.sign(x)
     },
     axis(keys,lateral){
       const forward=held(keys,'W','Up'),back=held(keys,'S','Down')
@@ -107,6 +116,9 @@ export function walkPad({canWalk,sideways,start,set,at,distance,stride}){
     if(cue==='free')return touch.matches
       ?['↑ ↓ 行走 · 拖动环顾 · 选导演跟随返回','↑ ↓ walk · Drag to look · Follow to return']
       :['W / S 行走 · A / D 环顾 · F 返回','W / S walk · A / D look · F to return']
+    if(shop?.joy)return touch.matches
+      ?['轻触门牌或进入提示','Tap the door or the entrance prompt']
+      :['按 E 进入快乐发酵池','Press E to enter The Vat of Fermented Joy']
     if(shop?.id==='workshop')return touch.matches
       ?['点「进入骨汤工坊」参观 · 拖动环顾','Tap Enter Brothforge Workshop · Drag to look']
       :['按 E 进入骨汤工坊 · 按 Esc 回到街上','E to enter Brothforge Workshop · Esc to leave']
@@ -163,7 +175,7 @@ export function walkPad({canWalk,sideways,start,set,at,distance,stride}){
     mask=active
     buttons.forEach((b,i)=>b.toggleAttribute('data-pressed',!!(mask&(1<<i))))
   }
-  function view(q,tangent,keys){
+  function view(q,tangent,keys,eye,point){
     const canStrafe=lateral()
     if(finger&&(!canWalk()||(!canStrafe&&finger.key?.hasAttribute('data-side'))))reset()
     guide(keys,canStrafe)
@@ -171,7 +183,10 @@ export function walkPad({canWalk,sideways,start,set,at,distance,stride}){
     // Holding an up/down arrow doesn't depend on the camera's right vector.
     // Keep that vector current for a thumb sliding sideways after the bend.
     const sideHeld=finger?.key===left||finger?.key===right
-    basis.update(projection(q,tangent),sideHeld||a||d)
+    // A cut can land on a nearly head-on street. Never inherit the
+    // previous camera's left/right for a fresh press there. The lift
+    // keeps its own orientation threshold and boarding controls.
+    basis.update(projection(q,tangent,eye,point),sideHeld||a||d,eye&&point ? .001 : .21)
     // At the root fork the station straight ahead and the market to the
     // right have explicit routes, regardless of the camera's tangent.
     const rootFork=city.dataset.approach==='fork'
@@ -240,5 +255,5 @@ export function walkPad({canWalk,sideways,start,set,at,distance,stride}){
   }
   // A is the public layout. Only archived B comparisons opt in to folio.
   city.dataset.layout=new URLSearchParams(location.search).get('layout')==='folio'?'folio':'rail'
-  return {axis,isWalk,hint,view,lateral,reset,get direction(){return name(finger?.key)},get sprint(){return sprint()}}
+  return {axis,isWalk,hint,view,lateral,reset,get right(){return basis.right},get direction(){return name(finger?.key)},get sprint(){return sprint()}}
 }

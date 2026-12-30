@@ -12,57 +12,130 @@
 :root[lang=en] #place {font-family:var(--caption);letter-spacing:.012em}
 :root[lang=en] #instructions .guide-tabs button {letter-spacing:0}
 
-#exposure {width:432px}
-#exposure .cap {margin-bottom:0}
-#exposure .cap button:focus-visible {outline-offset:-3px}
-#exposure .cap {gap:4px}
-#exposure .cap button {flex:none;margin:0}
-#exposure .cap #exposure-close {margin-right:-8px}
-#exposure .preference,#exposure button.setting {
+/* The roaming sheet owns complex controls. Shortcuts live on the real
+   controls, with no extra flyout between this sheet and the visitor bar. */
+#exposure.roaming{
+  --space:28px;--edge:var(--space);--sheet:#141414;
+  --line:rgb(240 240 240 / 14%);--label:#b2b2b2;
+  --key-plate:#353535;--slot:48px;
+  width:min(752px,calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right)));
+  max-height:calc(100dvh - var(--bf-chrome-top) - var(--bf-chrome-bottom));
+  padding:0 var(--space) 20px;border:1px solid var(--line);border-radius:8px;
+  background:var(--sheet);color:#f0f0f0;overflow:auto;overscroll-behavior:contain;
+  scroll-padding-block:84px 20px;scrollbar-gutter:stable both-edges
+}
+#exposure.roaming[open]{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px;
+  align-items:start
+}
+#exposure.roaming::backdrop{background:rgb(9 9 9 / 60%)}
+#exposure.roaming .cap{
+  grid-column:1/-1;position:sticky;top:0;z-index:4;display:flex;
+  align-items:center;gap:4px;padding:12px 0;margin:0;border-bottom:1px solid var(--line)
+}
+#exposure.roaming .cap h2{
+  margin:0;min-width:0;font:400 calc(23px * var(--ui-scale))/1.3 var(--nameplate);
+  letter-spacing:.02em;text-wrap:balance;overflow-wrap:anywhere
+}
+#exposure.roaming .cap button{flex:none;margin:0;outline-offset:-3px}
+#exposure.roaming .cap #help{margin-left:auto}
+#exposure.roaming .cap #exposure-close{margin-right:-10px}
+#exposure.roaming .cap button:is(:hover,:focus-visible){color:var(--accent)}
+#exposure.roaming .setting-column,#exposure.roaming .setting-group{min-width:0}
+#exposure.roaming .setting-group{padding-top:20px}
+#exposure.roaming .setting-group+.setting-group{
+  margin-top:14px;border-top:1px solid var(--line)
+}
+#exposure.roaming h3{
+  margin:0 0 8px;color:var(--label);font:600 calc(12px * var(--ui-scale))/1.6 var(--letters);
+  letter-spacing:.12em;text-transform:uppercase
+}
+#exposure.roaming :is(.preference,button.setting){
   display:flex;align-items:center;justify-content:space-between;gap:12px;
-  width:100%;min-height:46px;font:500 14px/1.4 var(--letters);
-  padding-block:7px;text-align:left
+  width:100%;min-height:var(--slot);font:500 calc(14px * var(--ui-scale))/1.45 var(--letters);
+  padding:2px 0;text-align:left;border:0
 }
-#exposure .preference + .preference {border-top:1px solid var(--hair)}
-#exposure .segment {
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;
-  background:rgb(255 255 255 / 5%);padding:2px;border-radius:6px;flex-shrink:0
+#exposure.roaming :is(button.setting,.preference)>.duo{overflow-wrap:anywhere}
+#exposure.roaming button.setting:is(:hover,:focus-visible){
+  background:transparent;color:var(--accent)
 }
-#exposure .segment button {
-  display:flex;justify-content:center;align-items:center;
-  margin:0;padding:4px 12px;min-width:78px;width:auto;min-height:34px;
-  border:0;border-radius:4px;font:500 13px/1.4 var(--letters);color:var(--annotation);
-  transition:background-color .16s var(--pace),color .16s var(--pace)
+#exposure.roaming button.setting>i{margin-inline:4px}
+#exposure.roaming .hide-icon{
+  flex:none;width:44px;height:40px;display:grid;place-items:center
 }
-#exposure .segment button[aria-pressed=true] {
-  color:var(--accent);background:rgb(255 255 255 / 9%)
+#exposure.roaming .segment{
+  isolation:isolate;position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0;padding:2px;background:#222;border-radius:6px;flex:none;width:55%
 }
-#exposure #theme-setting {padding-block:8px;font:500 14px/1.4 var(--letters)}
-#exposure #theme-value {margin-top:2px}
-#exposure:has(#simple) {padding-bottom:8px}
-#exposure #route-switch:empty,#exposure #route-switch[hidden],#exposure .setting[hidden] {display:none}
-@media(hover:hover){
-  #exposure .segment button[aria-pressed=false]:hover {color:var(--ivory);background:rgb(255 255 255 / 5%)}
+#exposure.roaming #route-switch .segment{display:grid}
+#exposure.roaming #filmback{--count:3}
+#exposure.roaming .segment::before{
+  content:"";position:absolute;inset-block:2px;left:2px;
+  width:calc((100% - 4px)/var(--count,2));z-index:-1;
+  border-radius:4px;background:var(--key-plate);transition:transform .18s var(--pace)
 }
-@media(pointer:coarse),(max-width:880px){
-  #exposure {--edge:16px}
-  #exposure .segment button {min-height:44px;min-width:70px;padding-inline:8px}
-  #exposure .preference,#exposure button.setting {min-height:48px;column-gap:6px}
-  #exposure .preference {padding-block:4px}
+#exposure.roaming .segment:has(:nth-child(2)[aria-pressed=true])::before{transform:translateX(100%)}
+#exposure.roaming .segment:not(:has([aria-pressed=true]))::before{visibility:hidden}
+#exposure.roaming .segment :is(button,#simple){
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  border:0;border-radius:4px;width:100%;max-width:none;min-width:0;min-height:44px;
+  line-height:1.4;padding:2px 4px;margin:0;background:none;outline-offset:-2px;
+  color:#b8b8b8;font:500 calc(13px * var(--ui-scale))/1.4 var(--letters)
 }
-@media(min-width:374px) and (max-width:390px){
-  #exposure #theme-setting {
-    grid-template-columns:minmax(0,1fr) auto var(--key);
-    grid-template-areas:"copy swatches reset"
+#exposure.roaming .segment button[aria-pressed=true]{color:var(--accent);background:none}
+#exposure.roaming .segment button[aria-pressed=false]:hover{color:var(--ivory)}
+#exposure.roaming #theme-setting{
+  --key:40px;display:grid;grid-template-columns:minmax(0,1fr) auto var(--key);
+  grid-template-areas:"copy swatches reset";column-gap:8px;
+  padding-block:4px;font:500 calc(14px * var(--ui-scale))/1.45 var(--letters);border:0
+}
+#exposure.roaming #theme-value{display:block;margin-top:3px;line-height:1.5}
+#exposure.roaming #theme-setting .theme-copy{display:block;min-width:0;padding:0}
+#exposure.roaming .scale-field{width:55%;flex:none;min-width:0;column-gap:8px}
+#exposure.roaming .scale-field input[type=range]{height:44px}
+#exposure.roaming #route-switch:empty,#exposure.roaming [hidden]{display:none}
+@media(max-width:779px){
+  #exposure.roaming{--space:20px;--slot:48px;width:min(438px,calc(100vw - 32px))}
+  #exposure.roaming[open]{display:block}
+  #exposure.roaming .cap{padding-block:8px}
+  #exposure.roaming .cap h2{font-size:calc(20px * var(--ui-scale))}
+  #exposure.roaming .setting-column+.setting-column{margin-top:14px;border-top:1px solid var(--line)}
+}
+@media(pointer:coarse),(max-width:779px){
+  #exposure.roaming #theme-setting{--key:44px}
+}
+@media(max-width:400px),(min-width:780px) and (max-width:840px) and (pointer:coarse){
+  #exposure.roaming{--space:16px;scrollbar-gutter:auto}
+  #exposure.roaming :is(.preference,button.setting){gap:8px}
+  #exposure.roaming #theme-setting{
+    grid-template-columns:1fr var(--key);grid-template-areas:"copy copy" "swatches reset";row-gap:4px
   }
-  #exposure #theme-setting .theme-copy {align-self:center;padding:0}
+  #exposure.roaming #theme-setting .theme-copy{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  #exposure.roaming #theme-value{margin:0}
 }
-@media(max-width:350px){
-  #exposure {--edge:12px}
-  #exposure .segment button {min-width:62px;padding-inline:4px}
+@media(max-width:360px){
+  #exposure.roaming{--space:14px}
+  #exposure.roaming #filmback :is(button,#simple),#exposure.roaming #route-switch .segment button{
+    padding-inline:1px;font-size:calc(12px * var(--ui-scale))
+  }
+  #exposure.roaming .scale-field{width:56%}
+}
+@media(max-height:520px){
+  #exposure.roaming{--slot:44px;scroll-padding-top:66px}
+  #exposure.roaming .cap{padding-block:4px}
+  #exposure.roaming .setting-group{padding-top:12px}
+  #exposure.roaming .setting-group+.setting-group{margin-top:10px}
+}
+#city[data-reduced]~#exposure.roaming,#city[data-reduced]~#exposure.roaming *,
+#city[data-reduced]~#exposure.roaming .segment::before,#city[data-reduced]~#exposure.roaming .setting i::before{
+  transition:none;animation:none
 }
 @media(prefers-reduced-motion:reduce){
-  #exposure .segment button {transition:none}
+  #exposure.roaming .segment::before{transition:none}
+}
+@media(forced-colors:active){
+  #exposure.roaming .segment button[aria-pressed=true]{outline:1px solid Highlight}
+  #exposure.roaming button.setting[aria-checked=true] i{outline:1px solid Highlight}
 }
 
 :root[lang=en] #workshop-visitor .room-heading h2 .duo {
@@ -76,50 +149,12 @@
   :root[lang=en] #workshop-visitor .room-heading h2 .duo {font-size:20px}
 }
 
-/* Keep the panel and its dismissal reachable on short, wide devices. */
-#exposure .setting-column {display:contents}
-#exposure #route-switch:not(:empty) {border-top:1px solid var(--hair)}
-@media(min-width:560px) and (max-height:520px){
-  #exposure[open] {
-    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;
-    width:min(744px,calc(100vw - 32px));padding-bottom:0
-  }
-  #exposure .setting-column {display:block;min-width:0;align-self:start}
-  #exposure .cap {grid-column:1/-1;padding-block:4px}
-  #exposure .setting-column + .setting-column {grid-column:2;grid-row:2}
-  #exposure .cap h2 {font-size:20px}
-  #exposure #stick-mode {border-top:0}
-  #exposure #theme-setting {padding-block:4px;border-bottom:0}
-  #exposure:has(#simple) {padding-bottom:0}
-  #exposure .preference,#exposure button.setting {min-height:44px;padding-block:2px}
-  #exposure .segment button {min-width:64px}
-}
 :root[lang=en] #instructions dt {letter-spacing:0}
 @media(max-width:580px){
   :root[lang=en] #instructions {--key:max(24%,80px)}
   :root[lang=en] #instructions dt [lang=en] {overflow-wrap:normal}
 }
 
-/* Keep 44px targets even with every optional switch visible on 320px phones. */
-@media(max-width:373px) and (max-height:700px),(min-width:560px) and (max-width:709px) and (max-height:520px){
-  #exposure:has(#simple) {padding-bottom:0}
-  #exposure .cap {padding-block:2px}
-  #exposure .preference,#exposure button.setting {min-height:44px;padding-block:0}
-  #exposure #theme-setting {
-    grid-template-columns:1fr var(--key);
-    grid-template-areas:"copy copy" "swatches reset";
-    padding-block:4px 0
-  }
-  #exposure #theme-setting .theme-copy {
-    display:flex;align-items:center;gap:12px;padding:0
-  }
-  #exposure #theme-value {margin:0}
-}
-
-@media(min-width:560px) and (max-width:709px) and (max-height:350px){
-  #exposure .cap {padding-block:0}
-  #exposure #theme-setting {padding-top:2px}
-}
 @media(max-height:390px){
   #instructions .cap {padding-block:2px}
 }

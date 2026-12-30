@@ -18,12 +18,26 @@ class Shadow {
     this.target=new T.WebGLRenderTarget(size,size,{format:T.RedFormat,depthTexture:depth,stencilBuffer:false})
     this.camera=new T.OrthographicCamera(-width*.5,width*.5,width*.5,-width*.5,.05,range)
     this.camera.layers.set(layer)
+    if(layer===PLAYERS)this.actors=new T.Scene()
     this.image=new T.Matrix4()
     this.texture=depth
     this.texel=width/size
   }
   update(world,p,toLight){
-    const {scene,renderer}=world,cam=this.camera
+    const {renderer,lower,courier}=world,cam=this.camera
+    let scene=world.scene
+    const pair=world.companions?.root
+    // Only the travellers and their guide use PLAYERS. The layer mask
+    // alone would still update every street matrix and traverse the city.
+    // Borrow their two roots for this synchronous depth pass. They retain
+    // their real parents, all descendants, and the enclosing visibility.
+    // Other scene layouts, baking, and the fixed sun keep the full pass.
+    if(this.actors&&lower&&lower.parent===scene&&pair?.parent===lower&&
+        courier?.parent===lower&&scene.matrixWorldAutoUpdate&&!globalThis.__bakingRadiance){
+      lower.updateWorldMatrix(true,false)
+      if(scene.visible&&lower.visible)this.actors.children.push(pair,courier)
+      scene=this.actors
+    }
     cam.position.copy(p).addScaledVector(toLight,cam.far*.697)
     cam.up.set(0,Math.abs(toLight.y)>.96?0:1,Math.abs(toLight.y)>.96?1:0)
     cam.lookAt(p)
@@ -33,12 +47,14 @@ class Shadow {
     const old=renderer.getRenderTarget()
     scene.background=null
     scene.overrideMaterial=depthMaterial
-    renderer.setRenderTarget(this.target)
-    try{renderer.render(scene,cam)}
-    finally{
-      renderer.setRenderTarget(old)
+    try{
+      renderer.setRenderTarget(this.target)
+      renderer.render(scene,cam)
+    }finally{
+      if(scene===this.actors)scene.children.length=0
       scene.overrideMaterial=null
       scene.background=back
+      renderer.setRenderTarget(old)
     }
   }
 }

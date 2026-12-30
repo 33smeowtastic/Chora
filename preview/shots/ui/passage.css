@@ -185,8 +185,8 @@
 /* The button is visibility:hidden while dragging. Reset its alpha there
    so even a very short flick cannot resume a partly visible icon. */
 #city[data-thumbing] #travel #pace,
-#city:has(#motion[aria-pressed=true]) #stick,
-#city:has(#motion[aria-pressed=true]) #travel #pace{transition:none!important}
+#city[data-reduced] #stick,
+#city[data-reduced] #travel #pace{transition:none!important}
 @media(prefers-reduced-motion:reduce){#city #travel :is(#pace,#tray) svg,#city #travel #pace,#city #stick,#city #travel #walk-pad{transition:none!important}}
 
 /* The shuttle owns the ride across the gap. The next landing restores
@@ -195,7 +195,7 @@
   visibility:hidden;opacity:0;pointer-events:none
 }
 #city[data-phase=approach] #travel #ride:not([hidden]){display:flex;align-items:center}
-#city:has(#motion[aria-pressed=true]) #travel :is(#view,#auto,#map,#tray svg,.switcher,#visit,#ride,#street-actions,.homeward,.flight-tray svg){transition:none!important}
+#city[data-reduced] #travel :is(#view,#auto,#map,#tray svg,.switcher,#visit,#ride,#street-actions,.homeward,.flight-tray svg){transition:none!important}
 @media(prefers-reduced-motion:reduce){
   #city #travel :is(#view,#auto,#map,.switcher,#visit,#ride,#street-actions){transition:none!important}
 }
