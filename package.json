@@ -1,6 +1,6 @@
 {
   "name": "@brothforge/chora",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "private": true,
   "description": "Chora — a walkable city, a continuous camera and a small two-way rail example.",
   "type": "module",

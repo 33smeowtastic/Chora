@@ -107,7 +107,7 @@ footer b{display:none;font-weight:400}
   position:absolute;content:attr(data-tip);bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;
   background:#111214;color:#f2f1eb;border-radius:3px;padding:8px 12px;font-size:12px;pointer-events:none
 }
-footer a:first-child:is(:hover,:focus-visible)::after{left:0;transform:none}
+footer a:first-of-type:is(:hover,:focus-visible)::after{left:0;transform:none}
 #notice{position:absolute;top:calc(var(--bf-chrome-top) + 57px);left:50%;transform:translateX(-50%);text-align:center;padding:9px 16px;background:#141414ed;border-radius:4px;font-size:13px;pointer-events:none}
 #notice:empty{display:none}
 #restore{position:absolute;right:var(--bf-chrome-right);bottom:var(--bf-chrome-bottom);opacity:.32}
@@ -129,8 +129,8 @@ dialog dl div{display:flex;gap:14px;border-top:1px solid #f3f2e923;padding:7px 0
 dt{color:var(--gold);min-width:31px;font-size:13px;line-height:1.85}
 #load{display:grid;place-items:center;text-align:center;background:#111;z-index:10;transition:opacity .3s}
 #mark svg{width:64px;height:64px;margin:0 auto 20px;color:white}
-#load h2{font-size:19px;display:flex;gap:12px;justify-content:center;align-items:baseline}
-#load h2>span{font:400 23px Georgia,serif;letter-spacing:.025em}
+#load h1{font:400 19px/1.5 var(--caption);letter-spacing:.06em;color:inherit;display:flex;gap:12px;justify-content:center;align-items:baseline}
+#load h1>span{font:400 23px Georgia,serif;letter-spacing:.025em}
 #load small{font-size:15px}
 #load em{font-style:normal;color:#ddd}
 .line{width:min(250px,71vw);height:3px;margin:21px auto 11px;background:#3d3d3d}
@@ -157,7 +157,7 @@ output{font:400 12px/1 'DM Mono',monospace}
   #ride,#touch-return{padding:0 11px}
   #stops{left:0;right:auto}
   footer{gap:11px}
-  footer>a span,footer>span span{display:none}
+  footer>a>.legal-full,footer>span>.legal-full{display:none}
   footer b{display:inline}
   #mark svg{width:52px;height:52px}
   #notice{width:max-content;max-width:80%}

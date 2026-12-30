@@ -2,7 +2,7 @@
 const key='chora.uiScale',root=document.documentElement
 const input=document.getElementById('text-size')
 const value=document.getElementById('size-value')
-function display(raw,save=false){
+export function display(raw,save=false){
   const ratio=Number(raw)
   const percent=Number.isFinite(ratio)?Math.max(100,Math.min(140,5*Math.round(ratio*20))):100
   const scale=percent/100

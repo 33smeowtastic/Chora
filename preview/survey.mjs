@@ -2,6 +2,7 @@
  * screen coordinates are saved in a bookmark. Both read the live chainage. */
 import {places,station} from './route.mjs'
 import {Gate} from './transit.mjs'
+import {joyArrival,lowerGate} from './joy-passage.mjs'
 import {preferredQuality,rememberQuality,onQuality} from './quality.mjs'
 import {arcades} from './market.mjs'
 import {label,caption,registerGate} from './bilingua.mjs'
@@ -62,7 +63,7 @@ export function adjust({freeze,unfreeze,world,detent,amb}){
     if(!c.dataset.grade)c.dataset.grade=world.quality
     c.dataset.calm=String(calm)
     el('locator').hidden=!visible
-    el('map').hidden=visible
+    el('map').hidden=false
     for(const row of document.querySelectorAll('#filmback button'))row.setAttribute('aria-pressed',String(row.dataset.grade===grade))
     el('control-map').setAttribute('aria-checked',String(visible))
     el('control-calm').setAttribute('aria-checked',String(calm))
@@ -80,7 +81,18 @@ export function adjust({freeze,unfreeze,world,detent,amb}){
   }
   el('control-map').onclick=()=>{profile.visible=!profile.visible;save('locator',+profile.visible);detent(profile.visible?2:0);update()}
   el('control-calm').onclick=()=>{profile.calm=!profile.calm;save('calm',+profile.calm);detent(profile.calm?2:0);update()}
-  el('display').onclick=()=>{update();modal()}
+  const settings=el('exposure')
+  let trigger=null
+  settings.addEventListener('close',()=>{
+    if(!el('city').classList.contains('cleared')&&trigger?.isConnected)trigger.focus({preventScroll:true})
+    trigger=null
+  })
+  el('display').onclick=()=>{
+    trigger=document.querySelector('#city-visitor [data-bfv="settings"]')||el('display')
+    update()
+    settings.scrollTop=0
+    modal()
+  }
   update()
 }
 // In this oblique view even a vertical traveller has a heading. Use the
@@ -119,11 +131,11 @@ function compass(large){
 }
 function chart(sites,large){
   const studs=sites.map(({id,place,p,turn,point,shop})=>{
-    if(!large&&(turn||shop))return ''
+    if(!large&&(turn&&id!=='vat'||shop))return ''
     const tick=point?'<circle r="4.1"/>':'<rect transform="rotate(45)" x="-3.7" y="-3.7" width="7.4" height="7.4"/>'
     // The first shop is close to the market stop. Do not let the two
     // tappable circles overlap; the list gives each pin a full touch row.
-    const radius=id==='street'||id==='next'?7.9:8.4
+    const radius=id==='vat'?5.8:id==='street'||id==='next'?7.9:8.4
     return '<g class="anchor" data-pin="'+id+'" transform="'+stamp(project(p))+'"><title>'+caption(place).replaceAll('&','&amp;')+'</title>'+tick+
       (large?'<circle class="target" r="'+radius+'"/>':'')+'</g>'
   }).join('')
@@ -154,7 +166,7 @@ function chart(sites,large){
 // Its backdrop is in the top layer, so shade the street and map together.
 function shadeMap(atlas,move,release){
   const calm=profile.calm||matchMedia('(prefers-reduced-motion: reduce)').matches||
-    el('motion')?.getAttribute('aria-pressed')==='true'
+    el('motion')?.getAttribute('aria-checked')==='false'
   const curtain=document.createElement('div')
   curtain.className='atlas-shade'
   const events=new AbortController(),{signal}=events
@@ -201,6 +213,14 @@ function shadeMap(atlas,move,release){
   }
 }
 
+// A single public map pin goes to the South Walk. Both physical doors
+// and same-door returns continue to use the two actual thresholds.
+export function vatStop(rail){
+  const gate=lowerGate(16,0)
+  const arrival=joyArrival(rail,null,gate)
+  if(!arrival)return {}
+  return {...arrival.landing,gate}
+}
 export function mapRoom({rail,freeze,unfreeze,detent,go,walk,previewLift}){
   const modal=panel('atlas',freeze,unfreeze)
   const gallery=rail.routes.find(r=>r.id==='veranda')
@@ -215,8 +235,6 @@ export function mapRoom({rail,freeze,unfreeze,detent,go,walk,previewLift}){
       detail:'沿弦廊走向造物集。',en:'Follow the gallery to Creative Folio.'},
     {id:'over',place:'倒悬弦桥',at:90.6,point:true,
       detail:'站在倒悬的桥上，抬头看整条街。',en:'Cross the bridge and look up at the streets overhead.'},
-    {id:'vat',place:'快乐发酵池',at:133,point:true,
-      detail:'从南岸栈桥看发酵池。',en:'See the vat from the South Walk.'},
     {id:'root',place:'水下银杏',at:154.4,point:true,stop:places.find(p=>p.at===154.4),
       detail:'隔水望向银杏和远处的升降塔。',en:'Look across the water at the ginkgo and the distant lift.'},
     {id:'bottle',place:'东岸全景',at:163.1,point:true,
@@ -228,8 +246,7 @@ export function mapRoom({rail,freeze,unfreeze,detent,go,walk,previewLift}){
     ...arcades.map(shop=>({id:shop.id,place:shop.title,at:shop.at,shop,
       detail:shop.id==='folio'?'在竖壁按 E 查看造物集。':shop.sign+' · 点击橱窗或按 E 逛店。',
       en:shop.id==='folio'?'Press E at the wall to view Creative Folio.':shop.trade+' · Click the window or press E to visit.'})),
-    {id:'veranda',place:gallery.title,turn:gallery,at:gallery.focus,
-      detail:'室内暂未开放。',en:'The interior is closed for now.'}
+    {id:'vat',place:'快乐发酵池',turn:gallery,at:gallery.focus,...vatStop(rail)}
   ]
   const full=el('atlas-board'),thumb=el('thumbnail')
   const {main,inside,arms}=lanes(rail)
@@ -266,6 +283,13 @@ export function mapRoom({rail,freeze,unfreeze,detent,go,walk,previewLift}){
   trace()
   const list=el('destinations')
   function guidance(site){
+    if(site.id==='vat'){
+      if(!site.gate||el('city').dataset.joy!=='ready')
+        return ['两站暂未接通，仍可前往南廊门前。','The connection is unavailable. You can still visit the South Walk door.']
+      return matchMedia('(pointer:coarse)').matches
+        ?['南廊门前，轻触门牌进入快乐发酵池。','Tap the sign at the South Walk door to enter the Vat.']
+        :['南廊门前，按 E 或点门牌进入快乐发酵池。','Press E or click the sign at the South Walk door to enter the Vat.']
+    }
     if(matchMedia('(pointer:coarse)').matches){
       if(site.id==='lift')return ['传送到梯门前，走进轿厢自动上行。选「沿轨前往」会先乘摆渡车。','Teleport to the lift door. Step inside to go up. Choose Walk there to take the shuttle first.']
       if(site.id==='street')return ['点亮起的橱窗或店名逛店。','Tap a lit window or shop name.']
@@ -320,7 +344,8 @@ export function mapRoom({rail,freeze,unfreeze,detent,go,walk,previewLift}){
     if(transferring||el('city').dataset.phase!=='street')return
     if(atlas.open){atlas.close();return}
     const current=rail.branch(here)
-    const closest=sites.find(p=>current&&p.turn?.id===current.id)||
+    const closest=(current&&sites.filter(p=>p.turn?.id===current.id)
+      .sort((a,b)=>Math.abs(rail.to(here,a.at))-Math.abs(rail.to(here,b.at)))[0])||
       sites.filter(p=>p.turn?p.turn.enabled:!rail.branch(p.at)).sort((a,b)=>Math.abs(rail.to(here,a.at))-Math.abs(rail.to(here,b.at)))[0]
     select(closest,true)
     modal()
@@ -409,5 +434,8 @@ export function mapRoom({rail,freeze,unfreeze,detent,go,walk,previewLift}){
       el('locator').setAttribute('aria-label',key+caption(location)+' · '+action)
     }
   }
-  return {open,locate,get revealing(){return transferring&&!atlas.open}}
+  function refreshGate(){
+    if(atlas.open&&selected?.gate)label(el('pin-note'),...guidance(selected))
+  }
+  return {open,locate,refreshGate,get revealing(){return transferring&&!atlas.open}}
 }

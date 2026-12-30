@@ -116,10 +116,10 @@ export class Railway{
   clearance(r,party,sign){
     return sign>0?r.start-1.938:r.end+Math.max(7.03,2.12+1.265*party)
   }
-  plan(d,r,side,party,sign=0,stop=false){
+  plan(d,r,side,party,sign=0,stop=false,stopAt=r.focus){
     if(!sign)sign=d<r.start?1:d>r.end?-1:(d-r.start<r.end-d?1:-1)
     const start=this.clearance(r,party,sign)
-    const goal=stop?r.focus:(sign>0?r.end+Math.max(2.7,1.17*party+.33):r.start-2.15)
+    const goal=stop?stopAt:(sign>0?r.end+Math.max(2.7,1.17*party+.33):r.start-2.15)
     if(r.enabled===side)return {goal}
     if(d<=this.clearance(r,party,1)||d>=this.clearance(r,party,-1)){
       r.enabled=side

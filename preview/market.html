@@ -2,15 +2,43 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<script id="chora-language">
+(() => {
+  function preferredLanguage() {
+    const supported = value => /^en(?:-|_|$)/i.test(value) ? 'en' : /^zh(?:-|_|$)/i.test(value) ? 'zh-CN' : null;
+    const query = supported(new URLSearchParams(location.search).get('lang'));
+    if (query) return query;
+    if (/^\/en(?:\/|$)/.test(location.pathname || '')) return 'en';
+    try {
+      const saved = supported(localStorage.getItem('chora.language'));
+      if (saved) return saved;
+    } catch { /* Browsing without persistent storage is supported. */ }
+    const system = typeof navigator === 'undefined' ? {} : navigator;
+    const choices = system.languages?.length ? system.languages : [system.language];
+    return choices.map(supported).find(Boolean) || 'zh-CN';
+  }
+  const remember=lang=>{
+    try{localStorage.setItem('chora.language',lang)}catch{}
+    try{
+      const url=new URL(location.href)
+      url.searchParams.set('lang',lang)
+      history.replaceState(history.state,'',url)
+    }catch{}
+  }
+  window.choraLocale={preferredLanguage,remember}
+  document.documentElement.lang=preferredLanguage()
+})()
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111111">
-<title>发条市集 · Stall &amp; Sprocket — χώρα 培养皿</title>
+<title>发条市集 · Stall &amp; Sprocket｜培养皿</title>
 <meta name="description" content="从发条市集前往 24 Tiles、下一场和临在之锚，走进骨汤工坊探索五个 DSH 插件。">
+<meta name="robots" content="index, follow">
 <link rel="canonical" href="https://chora.brothforge.com/market">
 <meta property="og:title" content="发条市集 · Stall &amp; Sprocket">
 <meta property="og:description" content="从发条市集前往 24 Tiles、下一场和临在之锚，走进骨汤工坊探索五个 DSH 插件。">
 <meta property="og:url" content="https://chora.brothforge.com/market">
-<meta property="og:site_name" content="Brothforge · 骨汤造物所">
+<meta property="og:site_name" content="培养皿">
 <meta property="og:type" content="website">
 <meta property="og:image:alt" content="发条市集里的玄灵、知白与小问答机">
 <meta property="og:image:width" content="1280">
@@ -18,7 +46,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="describedby" type="text/plain" href="https://chora.brothforge.com/llms.txt">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"发条市集 · Stall & Sprocket","description":"从发条市集前往 24 Tiles、下一场和临在之锚，走进骨汤工坊探索五个 DSH 插件。","url":"https://chora.brothforge.com/market","publisher":{"@type":"Organization","name":"骨汤造物所","url":"https://www.brothforge.com/","alternateName":"Brothforge"},"inLanguage":["zh-CN","en"],"image":"https://chora.brothforge.com/arcade.webp","isPartOf":{"@type":"WebSite","name":"χώρα（Chora） · 培养皿","url":"https://chora.brothforge.com/"},"mainEntity":{"@type":"ItemList","numberOfItems":4,"itemListElement":[{"@type":"ListItem","position":1,"name":"日夜有格 · 24 Tiles","url":"https://24tiles.apps.brothforge.com/"},{"@type":"ListItem","position":2,"name":"下一场 · NextRound","url":"https://nextround.apps.brothforge.com/"},{"@type":"ListItem","position":3,"name":"临在之锚 · EntityAnchor","url":"https://entityanchor.apps.brothforge.com/"},{"@type":"ListItem","position":4,"name":"骨汤工坊 · Brothforge Workshop","url":"https://chora.brothforge.com/market#workshop"}]}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://chora.brothforge.com/#website","name":"培养皿","alternateName":["Chora","χώρα"],"url":"https://chora.brothforge.com/","publisher":{"@id":"https://www.brothforge.com/#organization"}},{"@type":"Organization","@id":"https://www.brothforge.com/#organization","name":"骨汤造物所","alternateName":"Brothforge","url":"https://www.brothforge.com/"},{"@type":"CollectionPage","name":"发条市集 · Stall & Sprocket","description":"从发条市集前往 24 Tiles、下一场和临在之锚，走进骨汤工坊探索五个 DSH 插件。","url":"https://chora.brothforge.com/market","publisher":{"@id":"https://www.brothforge.com/#organization"},"inLanguage":["zh-CN","en"],"image":"https://chora.brothforge.com/arcade.webp","isPartOf":{"@id":"https://chora.brothforge.com/#website"},"mainEntity":{"@type":"ItemList","numberOfItems":4,"itemListElement":[{"@type":"ListItem","position":1,"name":"日夜有格 · 24 Tiles","url":"https://24tiles.apps.brothforge.com/"},{"@type":"ListItem","position":2,"name":"下一场 · NextRound","url":"https://nextround.apps.brothforge.com/"},{"@type":"ListItem","position":3,"name":"临在之锚 · EntityAnchor","url":"https://entityanchor.apps.brothforge.com/"},{"@type":"ListItem","position":4,"name":"骨汤工坊 · Brothforge Workshop","url":"https://chora.brothforge.com/market#workshop"}]},"@id":"https://chora.brothforge.com/market#page"}]}</script>
 <link rel="stylesheet" href="./brand/brand-lockup.css">
 <link rel="stylesheet" href="./frame.css">
 <link rel="stylesheet" href="./calligraphy.css">
@@ -86,15 +114,21 @@ footer{position:fixed;bottom:var(--bf-chrome-bottom);width:max-content}
 </style>
 <link rel="stylesheet" href="./market-window.css">
 <link rel="stylesheet" href="./language.css">
+<link rel="stylesheet" href="./bf-visitor.css">
+<link rel="stylesheet" href="./chora-visitor.css">
+<script defer src="./bf-visitor.js"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true"><symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5 M6 5h13v13" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <main id="leaf">
   <!-- The links and a small printed view work before JS or the 3-D city loads. -->
 
+  <div id="market-visitor"></div>
+  <button id="market-language" type="button" hidden aria-label="切换语言 · Switch language">中 / EN</button>
+  <span role="status" id="market-copied"></span>
   <a id="brand" data-brand-lockup href="https://www.brothforge.com/" target="_blank" rel="noreferrer">骨汤造物所</a>
   <article>
-    <div class="overline"><span>χώρα</span><i></i><span>培养皿</span></div>
+    <div class="overline"><span>χώρα</span><i></i><span class="duo"><span lang="zh-CN">培养皿</span><span lang="en">Chora</span></span></div>
     <div class="market-heading"><h1><span class="duo"><span lang="zh-CN">发条市集</span><span lang="en">Stall &amp; Sprocket</span></span></h1></div>
     <ol aria-label="市集目录 · Market directory">
       <li><a id="tiles" href="https://24tiles.apps.brothforge.com/" rel="noreferrer"><strong><span class="duo"><span lang="zh-CN">日夜有格</span><span lang="en">24 Tiles</span></span></strong><svg aria-hidden="true"><use href="#out"/></svg><p><span class="duo"><span lang="zh-CN">排日程，贴心情，记下三餐和梦。</span><span lang="en">Log plans, moods, meals and dreams by date.</span></span></p></a></li>
@@ -102,12 +136,19 @@ footer{position:fixed;bottom:var(--bf-chrome-bottom);width:max-content}
       <li><a id="anchor" href="https://entityanchor.apps.brothforge.com/" rel="noreferrer"><strong><span class="duo"><span lang="zh-CN">临在之锚</span><span lang="en">EntityAnchor</span></span></strong><svg aria-hidden="true"><use href="#out"/></svg><p><span class="duo"><span lang="zh-CN">喊一声「黑猫黑猫」，听它回应。</span><span lang="en">Call the cat in Chinese and hear it reply.</span></span></p></a></li>
       <li><a id="workshop" href="#workshop-links"><strong><span class="duo"><span lang="zh-CN">骨汤工坊</span><span lang="en">Brothforge Workshop</span></span></strong><svg aria-hidden="true"><use href="#out"/></svg><p><span class="duo"><span lang="zh-CN">给 DSH 挑选转盘、桌宠等开源插件。</span><span lang="en">Explore five open-source plugins for DSH.</span></span></p></a></li>
     </ol>
-    <noscript><nav id="workshop-links" aria-label="骨汤工坊 · GitHub">
-      <a href="https://github.com/33smeowtastic/dsh-brothforge-intro" rel="noreferrer">开场动画</a>
-      <a href="https://github.com/33smeowtastic/dsh-brothforge-dial" rel="noreferrer">机械转盘</a>
-      <a href="https://github.com/33smeowtastic/dsh-brothforge-particles" rel="noreferrer">字符背景</a>
-      <a href="https://github.com/33smeowtastic/dsh-brothforge-meow-o" rel="noreferrer">黑猫桌宠（DSH）</a>
-      <a href="https://github.com/33smeowtastic/dsh-brothforge-workshop-shell" rel="noreferrer">共享设置壳</a>
+    <noscript>
+    <details lang="en">
+      <summary>Stall &amp; Sprocket · English guide</summary>
+      <p>Explore four stops in Chora. <a href="https://24tiles.apps.brothforge.com/?lang=en">24 Tiles</a> keeps a daily journal, <a href="https://nextround.apps.brothforge.com/?lang=en">NextRound</a> helps you practise interviews, and <a href="https://entityanchor.apps.brothforge.com/?lang=en">EntityAnchor</a> lets you give Meow-O voice commands in Mandarin.</p>
+      <p>The five Brothforge Workshop plugins below are open source. The black cat model is licensed for non-commercial use only.</p>
+      <a href="/?lang=en">Return to Chora</a>
+    </details>
+    <nav id="workshop-links" aria-label="骨汤工坊 · GitHub">
+      <a href="https://github.com/33smeowtastic/dsh-brothforge-intro" rel="noreferrer">开场动画 · <span lang="en">Icosahedron Opening</span></a>
+      <a href="https://github.com/33smeowtastic/dsh-brothforge-dial" rel="noreferrer">机械转盘 · <span lang="en">Mechanical Dial</span></a>
+      <a href="https://github.com/33smeowtastic/dsh-brothforge-particles" rel="noreferrer">字符背景 · <span lang="en">Character Field</span></a>
+      <a href="https://github.com/33smeowtastic/dsh-brothforge-meow-o" rel="noreferrer">黑猫桌宠（DSH） · <span lang="en">Meow-O</span></a>
+      <a href="https://github.com/33smeowtastic/dsh-brothforge-workshop-shell" rel="noreferrer">共享设置壳 · <span lang="en">Workshop Shell</span></a>
       <p>代码已开源，黑猫模型禁止商用。</p>
     </nav></noscript>
     <a class="return" href="./?resume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span class="duo"><span lang="zh-CN">返回培养皿<span class="walk-back">漫游</span></span><span lang="en">Return to Chora</span></span></a>
@@ -122,11 +163,13 @@ footer{position:fixed;bottom:var(--bf-chrome-bottom);width:max-content}
   </div>
   <p id="shop-note" hidden></p>
 </dialog>
-<footer>
-        <a href="https://www.brothforge.com/faq/copyright" target="_blank" rel="noopener noreferrer" data-tip="© 2026 Brothforge" aria-label="© 2026 Brothforge · 版权声明 · Copyright"><span>© 2026 Brothforge</span><b>©</b></a><i aria-hidden="true">|</i>
-        <span tabindex="0" data-tip="含 AI 生成/辅助内容 · AI-generated or assisted content" aria-label="含 AI 生成/辅助内容 · AI-generated or assisted content"><span><span lang="zh-CN">含 AI 生成/辅助内容</span><span lang="en">AI-assisted content</span></span><b>AI</b></span><i aria-hidden="true">|</i>
-        <a href="https://www.brothforge.com/faq/service-privacy" target="_blank" rel="noopener noreferrer" data-tip="服务与隐私 · Terms and privacy" aria-label="服务与隐私 · Terms and privacy"><span><span lang="zh-CN">服务与隐私</span><span lang="en">Terms and privacy</span></span><b><span lang="zh-CN">规则</span><span lang="en">Terms</span></b></a><i aria-hidden="true">|</i>
-        <a href="https://www.brothforge.com/faq/policy.html#policy-q01" target="_blank" rel="noopener noreferrer" data-tip="联系店长 · Contact" aria-label="联系店长 · Contact"><span><span lang="zh-CN">联系店长</span><span lang="en">Contact</span></span><b><span lang="zh-CN">联系</span><span lang="en">Contact</span></b></a>
+<footer data-bfv-footer aria-label="版权、AI、服务、隐私、退款与联系 · Copyright, AI, terms, privacy, refunds and contact">
+        <a href="https://www.brothforge.com/copyright" target="_blank" rel="noopener noreferrer" data-tip="© Brothforge" aria-label="© Brothforge · 版权声明 · Copyright"><span class="legal-full">© Brothforge</span><b class="legal-short" aria-hidden="true">©</b></a><i aria-hidden="true">|</i>
+        <span tabindex="0" role="note" data-tip="含 AI 生成/辅助内容 · AI-generated or assisted content" aria-label="含 AI 生成/辅助内容 · AI-generated or assisted content"><span class="legal-full"><span lang="zh-CN">含 AI 生成/辅助内容</span><span lang="en">AI-assisted content</span></span><b class="legal-short" aria-hidden="true">AI</b></span><i aria-hidden="true">|</i>
+        <a href="https://www.brothforge.com/terms" target="_blank" rel="noopener noreferrer" data-tip="服务条款 · Terms of Service" aria-label="服务条款 · Terms of Service"><span class="legal-full"><span lang="zh-CN">服务条款</span><span lang="en">Terms of Service</span></span><b class="legal-short" aria-hidden="true"><span lang="zh-CN">条款</span><span lang="en">Terms</span></b></a><i aria-hidden="true">|</i>
+        <a href="https://www.brothforge.com/privacy" target="_blank" rel="noopener noreferrer" data-tip="隐私政策 · Privacy Policy" aria-label="隐私政策 · Privacy Policy"><span class="legal-full"><span lang="zh-CN">隐私政策</span><span lang="en">Privacy Policy</span></span><b class="legal-short" aria-hidden="true"><span lang="zh-CN">隐私</span><span lang="en">Privacy</span></b></a><i aria-hidden="true">|</i>
+        <a href="https://www.brothforge.com/refund" target="_blank" rel="noopener noreferrer" data-tip="退款政策 · Refund Policy" aria-label="退款政策 · Refund Policy"><span class="legal-full"><span lang="zh-CN">退款政策</span><span lang="en">Refund Policy</span></span><b class="legal-short" aria-hidden="true"><span lang="zh-CN">退款</span><span lang="en">Refunds</span></b></a><i aria-hidden="true">|</i>
+        <a href="https://www.brothforge.com/contact" target="_blank" rel="noopener noreferrer" data-tip="联系店长 · Contact the Keeper" aria-label="联系店长 · Contact the Keeper"><span class="legal-full"><span lang="zh-CN">联系店长</span><span lang="en">Contact the Keeper</span></span><b class="legal-short" aria-hidden="true"><span lang="zh-CN">联系</span><span lang="en">Contact</span></b></a>
       </footer>
 <script>
 for(const a of document.querySelectorAll('li a'))a.addEventListener('click',e=>{
@@ -136,7 +179,9 @@ for(const a of document.querySelectorAll('li a'))a.addEventListener('click',e=>{
 </script>
 <script type="module" src="./language.mjs"></script>
 <script type="module">
+import {mountMarketVisitor} from './chora-visitor.mjs'
 import {applyBrand} from './brand/brand-lockup.mjs'
+mountMarketVisitor()
 applyBrand()
 </script>
 <script type="module">

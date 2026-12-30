@@ -255,7 +255,7 @@
   }
   #city[data-phase=street]:not([data-flight=true],[data-instrument]) #travel #scale{position:static}
 }
-#city:has(#motion[aria-pressed=true]) #travel button{transition:none}
+#city[data-reduced] #travel button{transition:none}
 @media(prefers-reduced-motion:reduce){
   #city #walk-pad button,#city #travel :is(#view,#map,#auto,#ride,#fork,#visit,#scale,#mode,#choices){transition:none}
 }

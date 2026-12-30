@@ -25,8 +25,8 @@ body:has(> #shop[open]) #city :is(.chrome,#notice,#restore){
    text and its shade recede together without a second dialog or a timer. */
 @supports (transition-behavior:allow-discrete){
   @media (prefers-reduced-motion:no-preference){
-    #city:not(:has(#motion[aria-pressed=true])) ~ #shop:not([open]),
-    #city:not(:has(#motion[aria-pressed=true])) ~ #shop:not([open])::backdrop{
+    #city:not([data-reduced]) ~ #shop:not([open]),
+    #city:not([data-reduced]) ~ #shop:not([open])::backdrop{
       opacity:0;pointer-events:none;animation:none;
       transition:opacity 240ms var(--pace),display 240ms allow-discrete,overlay 240ms allow-discrete
     }
@@ -92,9 +92,9 @@ body:has(> #shop[open]) #city :is(.chrome,#notice,#restore){
   #shop[open]{animation-name:receive-drawer}
 }
 @keyframes receive-drawer{from{opacity:0;transform:translateY(12px)}}
-#city:has(#motion[aria-pressed=true]) ~ #shop[open],
-#city:has(#motion[aria-pressed=true]) ~ #shop::backdrop{animation:none}
-#city:has(#motion[aria-pressed=true]) ~ #shop :is(button,a,.play-preview span){transition:none}
+#city[data-reduced] ~ #shop[open],
+#city[data-reduced] ~ #shop::backdrop{animation:none}
+#city[data-reduced] ~ #shop :is(button,a,.play-preview span){transition:none}
 @media(prefers-reduced-motion:reduce){
   #shop[open],#shop::backdrop{animation:none}
 }

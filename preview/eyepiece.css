@@ -12,7 +12,7 @@
   background:var(--ivory);border-radius:50%;box-shadow:0 0 3px 1px #141414
 }
 .switcher{position:relative}
-#crossing .pop{
+:is(#crossing,#roam-tools) .pop{
   position:absolute;left:0;bottom:calc(100% + 8px);z-index:6;
   width:min(304px,calc(100vw - var(--bf-chrome-left) - var(--bf-chrome-right)));
   border-radius:4px;padding:4px 0;background:#141414fa;border:1px solid var(--hair);
@@ -23,22 +23,22 @@
 }
 @keyframes lens-list{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 #crossing:has(.pop:not([hidden])){z-index:9}
-#crossing .pop .capline{display:block;font-size:12px;letter-spacing:.06em;line-height:1.5;color:var(--gold);padding:8px 16px}
-#crossing .pop .divider{border-top:1px solid var(--hair);padding-top:12px;margin-top:4px}
-#crossing .pop button{
+:is(#crossing,#roam-tools) .pop .capline{display:block;font-size:12px;letter-spacing:.06em;line-height:1.5;color:var(--gold);padding:8px 16px}
+:is(#crossing,#roam-tools) .pop .divider{border-top:1px solid var(--hair);padding-top:12px;margin-top:4px}
+:is(#crossing,#roam-tools) .pop button{
   width:100%;min-height:36px;justify-content:flex-start;text-align:left;
   gap:12px;font-size:13px;letter-spacing:.02em;
   padding:4px 16px 4px 14px;border-radius:0;background:none;border:0;border-left:2px solid transparent
 }
-#crossing .pop button:focus-visible{outline-offset:-3px}
-#crossing .pop button:hover{background:#ffffff0f}
-#crossing .pop button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#ffffff08}
+:is(#crossing,#roam-tools) .pop button:focus-visible{outline-offset:-3px}
+:is(#crossing,#roam-tools) .pop button:hover{background:#ffffff0f}
+:is(#crossing,#roam-tools) .pop button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#ffffff08}
 .pop kbd,.pop [data-icon=arrow],.pop .how{flex:none;color:var(--annotation);margin-left:auto}
 .pop .how{font-size:12px;text-align:right}
 .pop .how [lang=en]{color:inherit}
 .pop button[aria-pressed=true] .how{color:inherit}
-#crossing .pop .sense{font-size:12px;color:var(--annotation);line-height:1.65;display:block;padding:12px 16px;border-top:1px solid var(--hair);margin-top:4px}
-#crossing .pop .sense [lang=en]{margin-top:4px;line-height:1.5;text-wrap:pretty}
+:is(#crossing,#roam-tools) .pop .sense{font-size:12px;color:var(--annotation);line-height:1.65;display:block;padding:12px 16px;border-top:1px solid var(--hair);margin-top:4px}
+:is(#crossing,#roam-tools) .pop .sense [lang=en]{margin-top:4px;line-height:1.5;text-wrap:pretty}
 #crossing #scale{font:400 12px var(--figures);font-variant-numeric:tabular-nums;gap:4px}
 #crossing #scale svg{width:14px;height:14px}
 #airborne{display:flex;align-items:flex-end;gap:12px}

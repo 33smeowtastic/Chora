@@ -934,6 +934,9 @@ function readMesh(tile,city){
   obj.position.fromArray(m.pivot)
   if((m.kind==='wall'||m.kind==='ripple')&&!desc.glass)obj.layers.enable(FIXED)
   if(m.kind!=='wall')city.moving.push({obj,m,start:obj.position.clone(),axis:m.axis?new V(...m.axis).normalize():UP})
+  // Wall pivots are authored once. Keep world transforms live while
+  // avoiding a fresh local matrix composition for every exposure.
+  if(m.kind==='wall'){obj.updateMatrix();obj.matrixAutoUpdate=false}
   city.lower.add(obj)
   obj.userData.dynamic=m.kind!=='wall'
   city.returnLight?.add(obj,tile.silhouette)

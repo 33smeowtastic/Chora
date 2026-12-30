@@ -2,6 +2,7 @@
  * the two walks through the door. Stopping on the street stops the camera. */
 import {Canal} from './canal.mjs'
 import {Gate} from '../transit.mjs'
+import {lowerGate} from '../joy-passage.mjs'
 import {Quaternion,MathUtils} from 'three'
 import {tracks,marks,rate,portico} from './shots.mjs'
 import {nearestDoor,workshop} from '../stalls-catalog.mjs'
@@ -15,6 +16,55 @@ const {walk:start,threshold,outside,pass:bridge}=portico
 const envelope=(v,[a,b,c,d])=>fade(v,a,b)*(1-fade(v,c,d))
 const left=marks.get('intro'),door=marks.get('workshop'),link=marks.get('link')
 const q1=new Quaternion(),q2=new Quaternion()
+const west=lowerGate(16,14).address,south=lowerGate(16,0).address
+const up={x:0,y:1,z:0}
+// The scored pan used to overtake the traveller between the two lower
+// doors. Keep the original framing on both thresholds and ease into the
+// west turn. Follow the actual foot position, including stops and reversals.
+// Apply this to a copy, after portrait framing, never to the recorded take.
+function verandaPan(mark,d,aspect){
+  const t=(d-west)/(south-west)
+  if(t<=-.96||t>=1.24)return mark
+  const narrow=1-fade(aspect,.8,1.38)
+  const cross=envelope(t,[0,.48,.48,1-.1*narrow])
+  const step=(t-1)*envelope(t,[.57,.94,1,1.24])
+  const turn=envelope(t,[-.96,-.54,-.44,-.21])
+  const yaw=-(.065+.024*narrow)*cross+.132*narrow*step-.055*(1-narrow)*turn
+  if(Math.abs(yaw)<1e-7)return mark
+  return pan(mark,yaw)
+}
+function pan(mark,yaw){
+  return {...mark,q:q1.fromArray(mark.q).multiply(q2.setFromAxisAngle(up,yaw)).normalize().toArray()}
+}
+// A map jump can start on a stretch where the original pan is already
+// faster than the walk. Ease only that departure. Use distance, not input
+// or elapsed time. Stopping holds the shot, and reversing retraces it.
+// Corrections vanish at the selected spot and at both ends of each span.
+function departurePan(mark,start,d,aspect){
+  const x=d-start.at,narrow=1-fade(aspect,.8,1.38)
+  let yaw=0
+  switch(start.id){
+    case 'street':
+      yaw=-(.071+.002*narrow)*envelope(x,[-5.62,-2.38,-2.08+.38*narrow,0])
+        +narrow*(.025*envelope(x,[0,.87,2.4,3.9])+.008*x*envelope(x,[-.75,-.33,.22,.8]))
+      break
+    case 'gallery':
+      yaw=(.021-.010*narrow)*x*envelope(x,[-5.1,-2.73,2.49,6.4])
+      break
+    case 'workshop':
+      if(mark.bypass)yaw=(.016-.009*narrow)*x*envelope(x,[0,.24,2.48,6.1])
+      break
+    case 'inn-west':
+      yaw=.022*x*envelope(x,[-.32,.45,2.27,3.85])
+      break
+    case 'inn-east':
+      yaw=.004*narrow*x*envelope(x,[-1.4,-.57,.49,1.33])
+      break
+    case 'over':
+      yaw=.0045*narrow*x*envelope(x,[-2.6,-.62,1.72,3.28])
+  }
+  return yaw?pan(mark,yaw):mark
+}
 const angle=mm=>360/Math.PI*Math.atan(12/mm)
 export function mixSample(a,b,v){
   const result={...a}
@@ -60,8 +110,9 @@ export class Director{
     if(steps)this.canal=new Canal(this,steps,mixSample)
     this.reset()
   }
-  reset(){
+  reset(site=null){
     this.canal?.reset()
+    this.landing=site?.id?{id:site.id,at:site.at}:null
     this.returned=false
     this.centre=null
     this.approach=0
@@ -195,6 +246,13 @@ export class Director{
     // Store raw marks for reversible branches. Reframe only the result,
     // or a second visit would inherit a portrait correction twice.
     if(aspect<1.38)o=composePortrait(o,aspect,visit,time)
+    if(time===null&&!inside&&!intro?.active){
+      if(this.canal?.branch)o=verandaPan(o,d,aspect)
+      if(this.landing){
+        if(Math.abs(d-this.landing.at)>6.4)this.landing=null
+        else o=departurePan(o,this.landing,d,aspect)
+      }
+    }
     const cam=shot.cam
     if(position>=.99999){
       cam.p.fromArray(o.p);cam.q.fromArray(o.q).normalize()

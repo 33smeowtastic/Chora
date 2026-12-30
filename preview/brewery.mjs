@@ -1,3 +1,4 @@
+import {hangGate} from './joy-signs.mjs'
 /** The bottle is in service outside only. Keep the timber skins, the boom
  * tests and the swept flight camera in the same surveyed metre coordinates.
  * Portals come from the sixteen cellar staves and fourteen upper staves. */
@@ -143,6 +144,7 @@ export async function closeBrewery(city){
     shutter.traverse(o=>{
       if(o.userData.suspended)hangers.push({o,phase:n===14?3.42:j===0?2.13:.37,index:n===14?2:j===0?1:0})
     })
+    hangGate(T,shutter,n,j)
     city.lower.add(shutter)
     city.shutterSample??=shutter
   }

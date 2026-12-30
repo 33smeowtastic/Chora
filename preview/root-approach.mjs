@@ -126,7 +126,7 @@ export class Station {
   }
   // Only a fresh press at an actual fork chooses a path. An uninterrupted
   // walk along the street never steals the player's existing direction.
-  choose(raw,place){
+  choose(raw,place,right=1){
     if(this.last===raw)return
     this.last=raw
     this.steer=0
@@ -139,7 +139,11 @@ export class Station {
       return
     }
     if(!place||raw!=='left'&&raw!=='right')return
-    this.steer=place==='outbound'?1:-1
+    // At an ordinary fork a press away from the junction must not
+    // drive back towards it. Q and the route picker stay independent.
+    const toward=place==='outbound'?1:-1
+    if((raw==='right'?right:-right)!==toward)return
+    this.steer=toward
     return (raw==='left')===(this.steer===1)
   }
   // The same stop can face opposite ways after a full descent and a
